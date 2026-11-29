@@ -1,0 +1,12 @@
+# The apps
+
+Every directory under `apps/` is an app, and every app is listed here, **drafts included** (a draft is a directory with no tag: it is in no index). `scripts/check-app-list.sh` fails CI when a directory is missing from this table or the table names one that does not exist.
+
+Each app has its own `README.md`, `CHANGELOG.md`, `decisions.md` and `catalog.yaml`, and its own issue label and milestone named after its id (see the rules in the repository's [README](../README.md)).
+
+The first apps are planned as issues and have **no directory yet**: Plex, Yamtrack, VERT, Trilium Notes, and the custom app (an app the user brings: not a directory of this repository, see its issue). Tailscale (preinstalled, managed in Settings > VPN) and restic (an integration of the backup manager) are **not apps**; Nginx Proxy Manager is still an open question (milestone "Suggested integrations", issue #9). See `docs/decisions.md`.
+
+| App | What it is | State | Label |
+|---|---|---|---|
+
+To add an app: create `apps/<id>/` with `app.yaml`, `catalog.yaml`, `README.md`, `CHANGELOG.md` and `decisions.md`, add its row here, and create its label and milestone (`scripts/setup-github.sh`).

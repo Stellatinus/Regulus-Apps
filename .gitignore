@@ -1,0 +1,7 @@
+# Packages and checksums written by scripts/package-app.sh
+dist/
+# The tool, when built in place
+/appctl
+/tools/appctl/appctl
+# What a app's build leaves behind
+apps/*/bin/

@@ -1,0 +1,13 @@
+# Documents of the apps repository
+
+| Document | What it is |
+|---|---|
+| [Decisions](decisions.md) | what was decided about the repository and about every app, why, what follows, and what is still open |
+| [`../apps/README.md`](../apps/README.md) | the list of all apps, drafts included, with the state of each |
+| `../apps/<id>/README.md` | what one app is, what it asks for, how to try it |
+| `../apps/<id>/decisions.md` | the decisions of that app's development |
+| `../apps/<id>/CHANGELOG.md` | one section per released version |
+| [`../README.md`](../README.md) | the rules and what the workflows do |
+| [`../AGENTS.md`](../AGENTS.md) | the same rules, for AI agents |
+
+The design of apps, the manifest, the catalog and the container manager are in Regulus ([`docs/apps.md`](https://github.com/Stellatinus/Regulus/blob/main/docs/apps.md), [`docs/managers-and-apps.md`](https://github.com/Stellatinus/Regulus/blob/main/docs/managers-and-apps.md), [`docs/decisions.md`](https://github.com/Stellatinus/Regulus/blob/main/docs/decisions.md)). A decision about an app goes in that app's `decisions.md`; one that concerns several apps or this repository goes in [`decisions.md`](decisions.md) here.
