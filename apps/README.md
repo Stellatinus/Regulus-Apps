@@ -4,7 +4,7 @@ Every directory under `apps/` is an app, and every app is listed here, **drafts 
 
 Each app has its own `README.md`, `CHANGELOG.md`, `decisions.md` and `catalog.yaml`, and its own issue label and milestone named after its id (see the rules in the repository's [README](../README.md)).
 
-The first apps are planned as issues and have **no directory yet**: Plex, Yamtrack, VERT, Trilium Notes, and the custom app (an app the user brings: not a directory of this repository, see its issue). Nginx Proxy Manager, Tailscale and restic are open design questions, not apps yet (milestone "Suggested integrations").
+The first apps are planned as issues and have **no directory yet**: Plex, Yamtrack, VERT, Trilium Notes, and the custom app (an app the user brings: not a directory of this repository, see its issue). Tailscale (preinstalled, managed in Settings > VPN) and restic (an integration of the backup manager) are **not apps**; Nginx Proxy Manager is still an open question (milestone "Suggested integrations", issue #9). See `docs/decisions.md`.
 
 | App | What it is | State | Label |
 |---|---|---|---|

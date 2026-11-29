@@ -36,13 +36,26 @@ Each entry: **what was decided, why, and what follows from it.** Newest at the e
 
 ## Suggested apps and integrations
 
-### Not everything in the store is an app (2026-11-29, proposed)
-**Decision:** three things the maintainer wants in the store are not obviously apps: **Nginx Proxy Manager**, **Tailscale** and **restic**. Each has a design issue with a recommendation (#9, #10, #11); none gets a directory until it is decided. **Why:** `docs/managers-and-apps.md` already places two of them: Tailscale runs on the host and is a **VPN backend** (#291), restic is the **backup backend** (#295), and a reverse proxy has a manager of its own (#296, Caddy, Traefik, nginx). An app that does what a manager does would have two owners for the same function. **Consequence:** the store needs a place for "suggested, integrated at a low level" that is not a container app: a *Suggested* section and a filter, whose design is the store-filters issue. Until then `catalog.yaml` has no field for it.
+### Tailscale is not an app: it is preinstalled and has a Settings section (2026-11-29, maintainer)
+**Decision:** Regulus ships Tailscale preinstalled from the start and manages it in a **VPN section of Settings**, as the backend of the VPN manager (Regulus#291). **Why:** it is part of what Regulus provides, not software an administrator chooses to add. **Consequence:** nothing for it in this repository; the work is Stellatinus/Regulus#589, which also asks how "preinstalled" works for an installation of the previous version. In the store it is at most an **Included** card (below).
+
+### restic is an integration of the backup manager, and its REST server waits (2026-11-29, maintainer)
+**Decision:** restic stays the backup backend (Regulus#295) and is not an app. The restic **REST server** as an app is **left for later** and is not decided. **Why:** restic is a program Regulus drives; the REST server is a container that would be a backup destination, alongside the backup node (#166). **Consequence:** an `[App]` issue is opened when #295 reaches destinations, not before.
+
+### Nginx Proxy Manager is still open (2026-11-29)
+**Decision:** none. nginx is already one of the three reverse proxy backends of Regulus#296, and a built-in module allowed on a hub; Nginx Proxy Manager is a container with its own web interface around nginx, so it overlaps with that backend, not with the idea of using nginx. **Open:** whether it is also offered as an app, and if so how it avoids two programs on ports 80 and 443 (Stellatinus/Regulus-Apps#9; recommendation: a plain suggested app, no panel, a README that warns).
+
+### Integrations are listed in the Apps store (2026-11-29, maintainer; details proposed)
+**Decision (maintainer):** the store has an **Integrations** part, inside the Apps store: software that is not Regulus's own code. **Proposed, to be agreed:** *listing* and *managing* are two things. A card that is a real container (a later REST server, Nginx Proxy Manager if chosen) is managed from the Apps section like any app. A card for something that comes with Regulus (Tailscale, restic behind the backup manager) shows **Included**, its detected state, and a link to where its function is managed (Settings > VPN, the backup manager), with no install, update or remove button. **Why:** an Apps page that offered to remove the preinstalled VPN would contradict "preinstalled". **Open:** `catalog.yaml` gets a `kind` field only when this is agreed (Stellatinus/Regulus-Apps#8); no directory exists for an included integration, since Regulus draws its card, not an app manifest.
+
+### Apps can be installed on the hub, as an option (2026-11-29, maintainer)
+**Decision (maintainer):** installing apps on the hub is an option the administrator turns on or off, not forbidden by design. **Why:** the hub is a node like the others for this purpose, and the rule of `docs/hub-redundancy.md` (a pure-hub hosts nothing, except built-in modules such as nginx and Tailscale) already allows it when the hub is not pure. **Consequence:** what happens to those apps on a redundant hub (lost, restored from a backup, or on shared storage) is not designed: Stellatinus/Regulus#590. **An earlier text of this repository said Regulus "does not install host packages"; that was the wrong frame** (there is no host: there are a hub and other nodes) and it is removed. What is true is only that Regulus detects Docker or Podman and does not install them.
 
 ## Open
 
 - **Repository settings** (protected `main`, the `app-release` environment, Pages, tag rules) are not files and not set (Stellatinus/Regulus-Apps#1); the first release needs them.
 - **The index format** is a proposal until Regulus has a client for it (Regulus#475).
 - **Who updates the digests.** Every image is pinned, so a security fix upstream is a pull request here. Whether Dependabot or Renovate opens them, and who reviews them, is not decided.
+- **The restic REST server as an app,** later (see above).
 - **Third-party app sources** are not designed (the trust question of Regulus-Plugins#3 applies to apps too). The custom app (a user's own Compose file) does not come from a source: its design is an issue.
 - **Features go in the verification lists** (`docs/verified-systems.md` in Regulus) when Regulus builds the lifecycle: the first app that installs on a real Docker is a `[Test]` issue there, not here.
