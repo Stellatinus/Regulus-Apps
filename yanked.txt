@@ -1,0 +1,7 @@
+# Versions that are yanked: hidden from new installs and from updates, but still
+# in the index and still downloadable, so a rollback or a pinned hub keeps
+# working. One per line: <app id> <version> [why]. A line that names a
+# release that does not exist is an error, so a typo is not silently ignored.
+# Edit this file by pull request, then run "Publish index" (or wait for Monday).
+#
+# radarr 1.4.0 the image digest was found to be compromised

@@ -1,0 +1,140 @@
+name: CI
+
+# Checks what a change touches, and nothing else:
+#   changes    works out in seconds which files changed (scripts/changes.sh)
+#   tooling    the tests of scripts/ and tools/, actionlint, and that every
+#              action is pinned to a commit; runs when tooling changed
+#   manifests  app.yaml, catalog.yaml, README.md, CHANGELOG.md and decisions.md
+#              of each app that changed, the list of apps, and a package of each
+#   All checks one result, for the repository's required check: it fails if any
+#              job failed or was cancelled, and passes if the others were skipped
+#
+# A change to documents only skips everything heavy. The jobs are NOT matrices:
+# a matrix job skipped by an `if` is reported under its unexpanded name, and a
+# required check with that name would wait for ever. Each job loops over the
+# apps of the change instead.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Lets a maintainer run CI by hand (Actions tab, "Run workflow").
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push cancels the older run of a pull request, but never a run on
+# main: the release workflow wants "CI passed on this commit", and a cancelled
+# run would block the release of that commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.changes.outputs.docs_only }}
+      tooling: ${{ steps.changes.outputs.tooling }}
+      apps: ${{ steps.changes.outputs.apps }}
+      has_apps: ${{ steps.changes.outputs.has_apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the change is the difference with the merge base
+          persist-credentials: false
+      - name: Work out what changed
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          sh scripts/changes.sh "$EVENT" "$BASE" "$HEAD"
+          cat "$GITHUB_OUTPUT"
+
+  tooling:
+    name: Tooling (tests, actionlint, pinned actions)
+    needs: changes
+    if: needs.changes.outputs.tooling == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tools/appctl/go.mod
+          cache-dependency-path: tools/appctl/go.sum
+      - name: Every action is pinned to a commit
+        run: sh scripts/pin-actions.sh --check
+      - name: actionlint (and ShellCheck, which the runner has)
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+      - name: go vet and go test of appctl
+        working-directory: tools/appctl
+        run: |
+          go vet ./...
+          go test -race -count=1 ./...
+      - name: Tests of the scripts
+        run: |
+          sh scripts/test-changes.sh
+          sh scripts/test-app-version.sh
+          sh scripts/test-package-app.sh
+      - name: yanked.txt is well formed
+        working-directory: tools/appctl
+        run: go run . check-yanked ../../yanked.txt
+
+  manifests:
+    name: Manifests and documents of the apps
+    needs: changes
+    if: needs.changes.outputs.has_apps == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: tools/appctl/go.mod
+          cache-dependency-path: tools/appctl/go.sum
+      - name: Check app.yaml, README.md and CHANGELOG.md
+        env:
+          APPS: ${{ needs.changes.outputs.apps }}
+        run: |
+          set -eu
+          (cd tools/appctl && go build -o "$RUNNER_TEMP/appctl" .)
+          dirs=$(printf '%s' "$APPS" | jq -r '.[] | "apps/" + .')
+          # shellcheck disable=SC2086
+          "$RUNNER_TEMP/appctl" check $dirs
+          sh scripts/check-app-list.sh
+      - name: Pack each app (what a release would upload)
+        env:
+          APPS: ${{ needs.changes.outputs.apps }}
+        run: |
+          set -eu
+          for id in $(printf '%s' "$APPS" | jq -r '.[]'); do
+            sh scripts/package-app.sh "apps/$id" "$RUNNER_TEMP/dist"
+          done
+
+  all-checks:
+    name: All checks
+    needs: [changes, tooling, manifests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Nothing failed or was cancelled
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for r in $RESULTS; do
+            case "$r" in
+              success | skipped) ;;
+              *) echo "::error::a job ended as $r"; exit 1 ;;
+            esac
+          done
