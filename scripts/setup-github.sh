@@ -32,6 +32,8 @@ label custom-app "Apps the user brings (a Compose file)" 1d76db
 label store "The store: categories, filters, suggested apps" 5319e7
 label auto-update "Automatic updates of apps" 0e8a16
 label design "A design to agree before any code" fbca04
+label ntfy "The ntfy app" 1d76db
+label test "A check on a real machine, done by the maintainer" c5def5
 
 # General milestones, and one per app (the rule of Regulus-Plugins#21).
 milestone "Core: index, build and workflows" "The tooling of this repository: appctl, the scripts, the workflows, the index."
@@ -45,6 +47,7 @@ milestone "Plex" "Everything about the Plex app: manifest, tests, documentation.
 milestone "Yamtrack" "Everything about the Yamtrack app: manifest, tests, documentation."
 milestone "VERT" "Everything about the VERT app: manifest, tests, documentation."
 milestone "Trilium Notes" "Everything about the Trilium Notes app: manifest, tests, documentation."
+milestone "APP - ntfy" "Everything about the ntfy app: manifest, tests, documentation."
 milestone "Custom app" "Apps the user brings: a Compose file turned into an app, with the same guards."
 
 # The issues that existed when this script was written, in their milestones

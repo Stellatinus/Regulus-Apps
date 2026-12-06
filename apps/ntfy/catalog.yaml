@@ -1,0 +1,7 @@
+# What only the store needs; Regulus does not read this file.
+# regulus: the first release with the apps (Stellatinus/Regulus#750) is not known
+# yet; the next beta after 0.7.0-beta.3 is a guess to be confirmed (decisions.md).
+regulus: ">=0.7.0-beta.4"
+category: tools
+suggested: true
+upstream: https://ntfy.sh
