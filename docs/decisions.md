@@ -65,6 +65,9 @@ Each entry: **what was decided, why, and what follows from it.** Newest at the e
 ### ntfy is the first app, and starts closed (2026-12-06, proposed)
 Written by hand, to be compared with the importer; the decisions of the app itself (variables instead of a file, port 2586, `deny-all` with the cost of a first user made by hand, the digest of the index) are in [`../apps/ntfy/decisions.md`](../apps/ntfy/decisions.md). **Not verified:** the container never started; Regulus-Apps#22 is the check on a real Docker, and the first-run step it needs is Regulus#761.
 
+## The store section and proposals from Regulus (2026-12-06, proposed)
+**Direction (maintainer, design only):** the dashboard section that lists this repository's apps becomes the **Store** with a bar *Apps · Plugins · Automations · Installed*, filters and a search bar (Stellatinus/Regulus#793), so the index must carry what the filters need (categories, `suggested`: #8). A **search assistant** may later help find an app or write an issue for it (Regulus#802). A **custom app** made in Regulus can be **proposed** here as a prepared issue that the person submits, with private data stripped first (Regulus#798); the importer (#19) is the base. Nothing is built; the apps index is not read by Regulus yet (Regulus#774). The first index waits for the maintainer to release after pull request #24.
+
 ## Open
 
 - **Repository settings** (protected `main`, the `app-release` environment, Pages, tag rules) are not files and not set (Stellatinus/Regulus-Apps#1); the first release needs them.
