@@ -30,7 +30,6 @@ x-regulus:
   description:
     en: Movie collection manager.
     it: Gestione della raccolta di film.
-  regulus: ">=0.4.0"
   volumes:
     config: { role: configuration, size_hint: 1GiB }
   resources:
@@ -43,7 +42,7 @@ x-regulus:
   backup: { consistency: stop }
 `
 
-const goodCatalog = "category: media\nsuggested: true\nupstream: https://radarr.video\n"
+const goodCatalog = "regulus: \">=0.4.0\"\ncategory: media\nsuggested: true\nupstream: https://radarr.video\n"
 
 func TestManifestRules(t *testing.T) {
 	m, err := parseManifest(strings.NewReader(goodManifest))
@@ -57,27 +56,27 @@ func TestManifestRules(t *testing.T) {
 		t.Fatalf("NET_BIND_SERVICE is the one capability that is allowed: %v", err)
 	}
 	for name, c := range map[string]struct{ from, to, want string }{
-		"image by tag":          {digest, "", "pinned by digest"},
-		"privileged":            {"    restart: unless-stopped", "    restart: unless-stopped\n    privileged: true", "privileged"},
-		"host network":          {"    restart: unless-stopped", "    restart: unless-stopped\n    network_mode: host", "network_mode"},
-		"docker socket":         {`- "{{ resource.media }}:/media"`, `- "{{ resource.media }}:/media"` + "\n      - \"{{ resource.media }}:/var/run/docker.sock\"", "socket"},
-		"host path":             {`- "{{ resource.media }}:/media"`, `- "/srv/media:/media"`, "no host path"},
-		"cap_add":               {"    restart: unless-stopped", "    restart: unless-stopped\n    cap_add: [NET_ADMIN]", "only NET_BIND_SERVICE"},
-		"secret as a value":     {`API_KEY: "{{ secret.api_key }}"`, `API_KEY: hunter2`, "never a value"},
-		"undeclared volume":     {`{{ volume.config }}`, `{{ volume.nothing }}`, "does not declare"},
-		"unknown template":      {`{{ app.uid }}`, `{{ host.name }}`, "does not declare"},
-		"unknown x-regulus key": {"  regulus: \">=0.4.0\"", "  regulus: \">=0.4.0\"\n  kind: integration", "kind"},
-		"unknown top key":       {"services:", "version: \"3\"\nservices:", "not allowed"},
-		"name differs":          {"name: radarr", "name: sonarr", "must be the same"},
-		"no italian title":      {"title: { en: Radarr, it: Radarr }", "title: { en: Radarr }", "both en and it"},
-		"bad version":           {"version: 1.4.0", "version: v1.4", "SemVer"},
-		"bad range":             {`">=0.4.0"`, `"0.4.0"`, "operator"},
-		"bad role":              {"role: configuration", "role: logs", "role"},
-		"secret with both":      {"api_key: { generate: 32 }", "api_key: { generate: 32, prompt: true }", "never a value"},
-		"short secret":          {"generate: 32", "generate: 4", "between 16 and 128"},
-		"bad backup":            {"consistency: stop", "consistency: maybe", "consistency"},
-		"bad permission":        {"[network.lan]", "[LAN]", "permission"},
-		"bad publish":           {"path: / }", "path: x }", "publish"},
+		"image by tag":                  {digest, "", "pinned by digest"},
+		"privileged":                    {"    restart: unless-stopped", "    restart: unless-stopped\n    privileged: true", "privileged"},
+		"host network":                  {"    restart: unless-stopped", "    restart: unless-stopped\n    network_mode: host", "network_mode"},
+		"docker socket":                 {`- "{{ resource.media }}:/media"`, `- "{{ resource.media }}:/media"` + "\n      - \"{{ resource.media }}:/var/run/docker.sock\"", "socket"},
+		"host path":                     {`- "{{ resource.media }}:/media"`, `- "/srv/media:/media"`, "no host path"},
+		"cap_add":                       {"    restart: unless-stopped", "    restart: unless-stopped\n    cap_add: [NET_ADMIN]", "only NET_BIND_SERVICE"},
+		"secret as a value":             {`API_KEY: "{{ secret.api_key }}"`, `API_KEY: hunter2`, "never a value"},
+		"undeclared volume":             {`{{ volume.config }}`, `{{ volume.nothing }}`, "does not declare"},
+		"unknown template":              {`{{ app.uid }}`, `{{ host.name }}`, "does not declare"},
+		"unknown x-regulus key":         {"  version: 1.4.0", "  version: 1.4.0\n  kind: integration", "kind"},
+		"regulus range in the manifest": {"  version: 1.4.0", "  version: 1.4.0\n  regulus: \">=0.4.0\"", "regulus"},
+		"unknown top key":               {"services:", "version: \"3\"\nservices:", "not allowed"},
+		"name differs":                  {"name: radarr", "name: sonarr", "must be the same"},
+		"no italian title":              {"title: { en: Radarr, it: Radarr }", "title: { en: Radarr }", "both en and it"},
+		"bad version":                   {"version: 1.4.0", "version: v1.4", "SemVer"},
+		"bad role":                      {"role: configuration", "role: logs", "role"},
+		"secret with both":              {"api_key: { generate: 32 }", "api_key: { generate: 32, prompt: true }", "never a value"},
+		"short secret":                  {"generate: 32", "generate: 4", "between 16 and 128"},
+		"bad backup":                    {"consistency: stop", "consistency: maybe", "consistency"},
+		"bad permission":                {"[network.lan]", "[LAN]", "permission"},
+		"bad publish":                   {"path: / }", "path: x }", "publish"},
 	} {
 		src := strings.Replace(goodManifest, c.from, c.to, 1)
 		if src == goodManifest {
@@ -98,7 +97,7 @@ func TestCatalogRules(t *testing.T) {
 	if c, err := parseCatalog([]byte(goodCatalog)); err != nil || c.Category != "media" || !c.Suggested {
 		t.Fatalf("%+v %v", c, err)
 	}
-	for _, bad := range []string{"", "category: games\nupstream: https://x.test\n", "category: media\nupstream: http://x.test\n", goodCatalog + "tier: 1\n"} {
+	for _, bad := range []string{"", "category: games\nupstream: https://x.test\n", "category: media\nupstream: http://x.test\n", goodCatalog + "tier: 1\n", strings.Replace(goodCatalog, ">=0.4.0", "0.4.0", 1), strings.Replace(goodCatalog, "regulus: \">=0.4.0\"\n", "", 1)} {
 		if _, err := parseCatalog([]byte(bad)); err == nil {
 			t.Errorf("%q was accepted", bad)
 		}
@@ -153,7 +152,7 @@ func TestCheckApp(t *testing.T) {
 	if p := checkApp(noCat, ""); len(p) != 1 || !strings.Contains(p[0], "catalog.yaml") {
 		t.Fatalf("catalog.yaml is required: %v", p)
 	}
-	icon := writeApp(t, root, "radarr4", strings.Replace(strings.ReplaceAll(goodManifest, "radarr", "radarr4"), "  regulus:", "  icon: icon.svg\n  regulus:", 1), goodCatalog, docs())
+	icon := writeApp(t, root, "radarr4", strings.Replace(strings.ReplaceAll(goodManifest, "radarr", "radarr4"), "  version: 1.4.0\n", "  version: 1.4.0\n  icon: icon.svg\n", 1), goodCatalog, docs())
 	if p := checkApp(icon, ""); len(p) != 1 || !strings.Contains(p[0], "icon") {
 		t.Fatalf("an icon that is not there: %v", p)
 	}

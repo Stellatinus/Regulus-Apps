@@ -167,7 +167,7 @@ func buildIndex(o buildOptions) (index, error) {
 		sort.Strings(mf.Images)
 		iv := indexVersion{
 			Version: verText, Channel: v.channel(), ReleasedAt: r.Published,
-			Regulus: mf.X.Regulus, Images: nonNil(mf.Images), Permissions: perms, Artifact: *art,
+			Regulus: cat.Regulus, Images: nonNil(mf.Images), Permissions: perms, Artifact: *art,
 		}
 		if reason, ok := o.yanked[id+" "+verText]; ok {
 			iv.Yanked, iv.YankReason = true, reason

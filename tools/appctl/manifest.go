@@ -56,7 +56,6 @@ type xRegulus struct {
 	Title       text                `yaml:"title"`
 	Description text                `yaml:"description"`
 	Icon        string              `yaml:"icon"`
-	Regulus     string              `yaml:"regulus"`
 	Volumes     map[string]volume   `yaml:"volumes"`
 	Resources   map[string]resource `yaml:"resources"`
 	Secrets     map[string]secret   `yaml:"secrets"`
@@ -111,6 +110,10 @@ type manifest struct {
 
 // catalog is catalog.yaml.
 type catalog struct {
+	// Regulus is the range of Regulus versions the app works with. It is here
+	// and not in x-regulus because the validator of Regulus (internal/apps)
+	// refuses an x-regulus key it does not know and has no such key.
+	Regulus   string `yaml:"regulus"`
 	Category  string `yaml:"category"`
 	Suggested bool   `yaml:"suggested"`
 	Upstream  string `yaml:"upstream"`
@@ -221,12 +224,6 @@ func (m *manifest) validate(top map[string]yaml.Node) error {
 		if err := checkRelative(x.Icon); err != nil {
 			return fmt.Errorf("x-regulus.icon: %w", err)
 		}
-	}
-	if strings.TrimSpace(x.Regulus) == "" {
-		return errors.New("x-regulus.regulus must name the Regulus versions the app works with, such as \">=0.4.0\"")
-	}
-	if err := rangeOK(x.Regulus); err != nil {
-		return fmt.Errorf("x-regulus.regulus: %w", err)
 	}
 	for name, v := range x.Volumes {
 		if !idRE.MatchString(strings.ReplaceAll(name, "_", "-")) {
@@ -418,6 +415,12 @@ func parseCatalog(data []byte) (catalog, error) {
 			return c, errors.New("catalog.yaml is empty")
 		}
 		return c, fmt.Errorf("catalog.yaml: %v", err)
+	}
+	if strings.TrimSpace(c.Regulus) == "" {
+		return c, errors.New("catalog.yaml: regulus must name the Regulus versions the app works with, such as \">=0.4.0\"")
+	}
+	if err := rangeOK(c.Regulus); err != nil {
+		return c, fmt.Errorf("catalog.yaml: regulus: %w", err)
 	}
 	ok := false
 	for _, k := range categories {

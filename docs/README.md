@@ -2,6 +2,7 @@
 
 | Document | What it is |
 |---|---|
+| [Importing an app](app-import.md) | the design of `appctl import`: from an upstream Compose file to a draft manifest and a list of questions, the mapping table, and ntfy compared with the hand-written manifest (design, nothing built) |
 | [Decisions](decisions.md) | what was decided about the repository and about every app, why, what follows, and what is still open |
 | [`../apps/README.md`](../apps/README.md) | the list of all apps, drafts included, with the state of each |
 | `../apps/<id>/README.md` | what one app is, what it asks for, how to try it |
