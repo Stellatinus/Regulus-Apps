@@ -65,6 +65,9 @@ Each entry: **what was decided, why, and what follows from it.** Newest at the e
 ### ntfy is the first app, and starts closed (2026-12-06, proposed)
 Written by hand, to be compared with the importer; the decisions of the app itself (variables instead of a file, port 2586, `deny-all` with the cost of a first user made by hand, the digest of the index) are in [`../apps/ntfy/decisions.md`](../apps/ntfy/decisions.md). **Not verified:** the container never started; Regulus-Apps#22 is the check on a real Docker, and the first-run step it needs is Regulus#761.
 
+### What "the store works" can mean today (2026-12-06)
+**Checked:** everything on this repository's side up to a valid index, and that the packaged manifest is accepted by Regulus (README, "What is verified"). **Not possible yet, and why:** (1) Pages is not enabled (#1), so no index is published and the first real release cannot be tried; (2) Regulus has no client for the apps index (Stellatinus/Regulus#774), and the one for plugins ignores it without an error; (3) no app is released. **Decision (maintainer, 2026-12-06):** the minimum Regulus version in `catalog.yaml` is the latest release that carries the apps, which does not exist yet; ntfy says `>=0.7.0-beta.4`, the beta after `0.7.0-beta.3`, as a placeholder; if an install does not work on it, the minimum is raised, not the app changed. **Consequence:** when that beta is out, the value is confirmed or corrected in a pull request, and the first real check of the store is its install of ntfy by a manual custom app (#22) and then, once Pages and the client exist, from the store.
+
 ## Open
 
 - **Repository settings** (protected `main`, the `app-release` environment, Pages, tag rules) are not files and not set (Stellatinus/Regulus-Apps#1); the first release needs them.
