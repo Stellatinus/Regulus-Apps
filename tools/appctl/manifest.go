@@ -44,8 +44,8 @@ var categories = []string{
 }
 
 type text struct {
-	EN string `yaml:"en"`
-	IT string `yaml:"it"`
+	EN string `yaml:"en" json:"en"`
+	IT string `yaml:"it" json:"it"`
 }
 
 // xRegulus is the x-regulus key. It is read strictly: a key Regulus does not

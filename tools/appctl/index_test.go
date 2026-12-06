@@ -95,6 +95,24 @@ func TestBuildIndex(t *testing.T) {
 	}
 }
 
+// The index is read by Regulus, which decodes a localized text as a map keyed
+// by "en" and "it", as the manifest writes it: a Go field name (EN, IT) in the
+// JSON would be silently ignored.
+func TestIndexTextKeysAreLowerCase(t *testing.T) {
+	a := t.TempDir()
+	ix, err := buildIndex(opts(a, fixture(t, a, "radarr", "1.4.0")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(ix)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"title":{"en":"Radarr","it":"Radarr"}`) || strings.Contains(string(b), `"EN"`) {
+		t.Fatalf("index text keys: %s", b)
+	}
+}
+
 func TestYankedVersionsStayListed(t *testing.T) {
 	a := t.TempDir()
 	r1 := fixture(t, a, "radarr", "1.4.0")
