@@ -77,7 +77,7 @@ Written by hand, to be compared with the importer; the decisions of the app itse
 
 - **Repository settings** (protected `main`, the `app-release` environment, Pages, tag rules) are not files and not set (Stellatinus/Regulus-Apps#1); the first release needs them.
 - **The index format** is a proposal until Regulus has a client for it (Regulus#475).
-- **Settings of an app** (types, defaults, config-file apps, test records): Regulus-Apps#17. **A first-run step** (ntfy's first user): Regulus#761. **What Regulus accepts in a manifest** (`publish`, `limits`, `backup`, `resources`, a typed secret): Regulus#760; the rules are one set since Regulus-Apps#21.
+- **Settings of an app** (types, defaults, config-file apps, test records): a draft with questions is in [`app-settings.md`](app-settings.md) (Regulus-Apps#17). **Companion apps** (a server and its desktop client updated together): a draft in [`companion-apps.md`](companion-apps.md) (Regulus-Apps#18). Neither is decided. **A first-run step** (ntfy's first user): Regulus#761. **What Regulus accepts in a manifest** (`publish`, `limits`, `backup`, `resources`, a typed secret): Regulus#760; the rules are one set since Regulus-Apps#21.
 - **Who updates the digests.** Every image is pinned, so a security fix upstream is a pull request here. Whether Dependabot or Renovate opens them, and who reviews them, is not decided.
 - **The restic REST server as an app,** later (see above).
 - **Third-party app sources** are not designed (the trust question of Regulus-Plugins#3 applies to apps too). The custom app (a user's own Compose file) does not come from a source: its design is an issue.
