@@ -18,12 +18,13 @@ func main() {
 }
 
 const usage = `usage:
-  appctl check [-release VERSION] DIR...      check app directories (app.yaml, catalog.yaml, README.md, CHANGELOG.md, decisions.md)
+  appctl check [-release VERSION] [-regulus BIN] DIR...   check app directories; with -regulus also run "BIN app check" (the validator of Regulus) on each
   appctl notes DIR VERSION                    print the CHANGELOG.md notes of a version
   appctl version DIR                          print the version app.yaml says
-  appctl index -releases FILE -assets DIR -repo OWNER/NAME [-yanked FILE] [-now TIME] [-valid-days N] -o FILE
+  appctl index -releases FILE -assets DIR -repo OWNER/NAME [-yanked FILE] [-now TIME] [-valid-days N] [-regulus BIN] -o FILE
   appctl verify-index [-max-age DURATION] FILE
-  appctl check-yanked FILE`
+  appctl check-yanked FILE
+  appctl import [-id ID] [-o DIR] [-registry-timeout D] [-json] [-regulus BIN] URL   write a DRAFT apps/ID/ from an upstream Compose file at a tag or commit (docs/app-import.md)`
 
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -35,13 +36,22 @@ func run(args []string, stdout, stderr io.Writer) int {
 		fs := flag.NewFlagSet("check", flag.ContinueOnError)
 		fs.SetOutput(stderr)
 		rel := fs.String("release", "", "the version a release is being made for")
+		reg := fs.String("regulus", "", "a `regulus` executable: also run its validator (`regulus app check`) on each app; CI always does")
 		if fs.Parse(args[1:]) != nil || fs.NArg() == 0 {
 			fmt.Fprintln(stderr, usage)
 			return 2
 		}
 		bad := 0
 		for _, dir := range fs.Args() {
-			if problems := checkApp(dir, *rel); len(problems) > 0 {
+			problems := checkApp(dir, *rel)
+			if *reg != "" {
+				p, w := regulusValidate(*reg, dir)
+				problems = append(problems, p...)
+				for _, m := range w {
+					fmt.Fprintln(stderr, "warning:", m)
+				}
+			}
+			if len(problems) > 0 {
 				for _, p := range problems {
 					fmt.Fprintln(stderr, "error:", p)
 				}
@@ -49,6 +59,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 			} else {
 				fmt.Fprintln(stdout, "ok:", dir)
 			}
+		}
+		if *reg == "" {
+			fmt.Fprintln(stderr, "note: the manifest rules were NOT checked (no -regulus): they are the validator of Regulus, `regulus app check`")
 		}
 		if bad > 0 {
 			return 1
@@ -78,6 +91,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		fmt.Fprintln(stdout, v)
 		return 0
+	case "import":
+		return runImport(args[1:], stdout, stderr, liveImportEnv())
 	case "index":
 		return runIndex(args[1:], stdout, stderr)
 	case "verify-index":
@@ -124,6 +139,7 @@ func runIndex(args []string, stdout, stderr io.Writer) int {
 	nowText := fs.String("now", "", "the time to issue the index at (RFC 3339; default: now)")
 	days := fs.Int("valid-days", 21, "days the index is valid")
 	outFile := fs.String("o", "", "file to write")
+	reg := fs.String("regulus", "", "a regulus executable: run its validator on every manifest that goes into the index (CI always does)")
 	if fs.Parse(args) != nil || *releases == "" || *assets == "" || *repo == "" || *outFile == "" {
 		fmt.Fprintln(stderr, usage)
 		return 2
@@ -150,7 +166,7 @@ func runIndex(args []string, stdout, stderr io.Writer) int {
 			return fail(err)
 		}
 	}
-	ix, err := buildIndex(buildOptions{releases: rels, assets: *assets, yanked: y, repo: *repo, now: now, validFor: time.Duration(*days) * 24 * time.Hour})
+	ix, err := buildIndex(buildOptions{releases: rels, assets: *assets, yanked: y, repo: *repo, now: now, validFor: time.Duration(*days) * 24 * time.Hour, regulus: *reg})
 	if err != nil {
 		return fail(err)
 	}

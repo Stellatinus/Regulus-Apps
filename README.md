@@ -36,7 +36,7 @@ yanked.txt            versions that are yanked (hidden from installs, still list
 - **A tag is `app/<id>/v<version>`** and must equal `x-regulus.version` in that app's `app.yaml`, on a commit of `main` where CI passed. The version is chosen in a pull request; the workflows check that it is exactly the next one of its channel.
 - **Pre-releases are `-alpha.N` and `-beta.N`, numbered from 1, one at a time.** No `-rc`, no `-dev`. The channel comes from the version (the same table as the plugins: `1.2.0` stable, `-beta.N` beta, `-alpha.N` alpha).
 - **An image is always pinned by digest** (`name@sha256:…`), never by a tag alone: a tag can move, the manifest pins what was reviewed. `appctl check` refuses anything else. **A new version of an app is a new release**, even when only the digest changed (an image that changes under the same tag is how a compromise arrives).
-- **What a manifest can never ask for** (`appctl check` refuses the app as a whole, as the container manager's validator will): `privileged`, the host network, PID or IPC namespace, a capability other than `NET_BIND_SERVICE`, devices (a GPU is a declared resource), the runtime's socket, a host path (only `{{ volume.x }}` and `{{ resource.x }}`), a secret written as a value in an environment variable, a build.
+- **What a manifest may contain is decided by Regulus, not here.** CI builds Regulus and runs `regulus app check` on every app (and `appctl index -regulus` on every manifest of the signed index); `appctl` itself checks only what is store-only. **What a manifest can never ask for** (the validator of Regulus refuses the app as a whole): `privileged`, the host network, PID or IPC namespace, a capability other than `NET_BIND_SERVICE`, devices (a GPU is a declared resource), the runtime's socket, a host path (only `{{ volume.x }}` and `{{ resource.x }}`), a secret written as a value in an environment variable, a build.
 - **A yanked version stays downloadable.** Never delete a release or a tag.
 - **`catalog.yaml` is not part of the manifest Regulus reads.** It holds the category, whether the app is *suggested* and the upstream project's address, so a key added for the store never makes Regulus refuse a manifest.
 
@@ -65,14 +65,18 @@ Apps can be updated by hand or automatically. **Automatic updates are an automat
 
 ## Repository settings these need (not files; Stellatinus/Regulus-Apps#1)
 
-None of these is set, and some are not verifiable from a file:
+What each setting is, and what was **seen** on 2026-12-08 through the GitHub API (read only; the environments, Pages and the Actions settings are not readable from where this was checked, so those are unknown, not "set"):
 
-- **Protect `main`** (pull requests, and **All checks** as the required check) and restrict who can create `app/*` tags.
-- **The environment `app-release`** with required reviewers, used by the publishing job and by the signing job.
-- **Pages** with "GitHub Actions" as its source, and the environment `github-pages`.
-- **The signature names `publish-index.yml` at `refs/heads/main`.** The store client in Regulus will pin that identity (as it does for plugins, Stellatinus/Regulus#502).
-- GitHub switches off scheduled workflows of a repository with no activity for 60 days.
-- Labels and milestones: run `scripts/setup-github.sh` (needs `gh`, signed in with write access).
+| Setting | State |
+|---|---|
+| **Protect `main`** (pull requests; **All checks** required) | **not set** (the API answers "Branch not protected") |
+| **A ruleset that restricts who creates `app/*` tags** | **not set** (no ruleset exists) |
+| **The environment `app-release`** with required reviewers, used by the publishing job and the signing job | unknown: not readable |
+| **Pages** with "GitHub Actions" as its source, and the environment `github-pages` | unknown: not readable; the run of 2026-11-30 failed with 404 at the Pages step, so it was off then |
+| **The signature names `publish-index.yml` at `refs/heads/main`**; the store client will pin that identity (Regulus#502) | nothing to set here |
+| **Labels and milestones** (`scripts/setup-github.sh`) | **set**: every open issue has a milestone and the labels exist (2026-12-08) |
+
+GitHub switches off scheduled workflows of a repository with no activity for 60 days: the index expires unless someone runs **Publish index**. A maintainer's checklist for the four settings that are not set or not known is in [#1](https://github.com/Stellatinus/Regulus-Apps/issues/1).
 
 ## What is verified
 
@@ -82,4 +86,4 @@ Run locally, on Go 1.24 and Linux: the unit tests of `tools/appctl` (the manifes
 
 **The path of an app to the store, checked on 2026-12-06 without GitHub:** the trial package of ntfy, a simulated release list, `appctl index` and `appctl verify-index` give a valid index (`ok: the index can be signed`); the `app.yaml` unpacked from that package is accepted by `internal/apps.Parse` of Regulus; the real run of *Publish index* (2026-11-30, empty index, before any app) **wrote and signed the index on GitHub** and failed only at *Publish on GitHub Pages* with 404, because Pages is not enabled (#1). Checking found a bug, fixed here: the index wrote `title` and `description` with the keys `EN` and `IT`, not `en` and `it` as the manifest and Regulus have them. **Regulus cannot read this index yet**: its store client parses plugin indexes only, and given an apps index it returns zero plugins without an error (Stellatinus/Regulus#774). So the store has **not** been shown to work end to end: Pages is off, no release exists, and the client is missing.
 
-**Not verified, because it cannot run here:** the workflows on GitHub (triggers, permissions, environments, `gh api` output shape, `gh release create`), cosign signing, the provenance attestation, GitHub Pages, and any hub reading the index. **The manifest rules are a copy of a design, not of a parser**: Regulus has no app parser yet, so `tools/appctl/manifest.go` can drift from what Regulus will accept (the same risk as Regulus#500 for plugins). **The index format is a proposal** until Regulus builds a client (Regulus#475).
+**Not verified, because it cannot run here:** the workflows on GitHub (triggers, permissions, environments, `gh api` output shape, `gh release create`), cosign signing, the provenance attestation, GitHub Pages, and any hub reading the index. **The manifest rules are Regulus' own since 2026-12-08** (Regulus-Apps#21): `regulus app check` is `internal/apps.Parse`, and CI builds it from Regulus `main`. Checked locally: `make check` builds it and accepts ntfy; a copy of ntfy with `privileged: true` is refused with the code `refused_key`; `appctl`'s tests use a fake validator, and `TestAgainstRealRegulus` runs the real one when `REGULUS_BIN` is set. **Not run on GitHub:** the CI step that builds Regulus (it needs the Go toolchain Regulus asks for to be fetched) and the validator in the release workflows. **The index format is a proposal** until Regulus builds a client (Regulus#475).

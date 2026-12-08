@@ -76,7 +76,7 @@ type asset struct {
 	URL  string `json:"browser_download_url"`
 }
 
-var tagRE = regexp.MustCompile(`^app/([a-z][a-z0-9]*(-[a-z0-9]+)*)/v(.+)$`)
+var tagRE = regexp.MustCompile(`^app/([a-z0-9][a-z0-9_-]{1,38})/v(.+)$`)
 
 // assetDir is where the workflow downloaded the small files of a release: the
 // tag with its slashes replaced.
@@ -91,6 +91,10 @@ type buildOptions struct {
 	repo     string
 	now      time.Time
 	validFor time.Duration
+	// regulus is a `regulus` executable. When set, every manifest that goes into the
+	// index is also run through its validator: the index is signed, and an app that
+	// Regulus refuses must never reach it (Regulus-Apps#21).
+	regulus string
 }
 
 func buildIndex(o buildOptions) (index, error) {
@@ -110,7 +114,7 @@ func buildIndex(o buildOptions) (index, error) {
 
 	for _, r := range rels {
 		m := tagRE.FindStringSubmatch(r.Tag)
-		id, verText := m[1], m[3]
+		id, verText := m[1], m[2]
 		v, err := parseVersion(verText)
 		if err != nil || strings.HasPrefix(verText, "v") || strings.Contains(verText, "+") {
 			return index{}, fmt.Errorf("%s: %q is not a version", r.Tag, verText)
@@ -131,6 +135,11 @@ func buildIndex(o buildOptions) (index, error) {
 		mf, err := parseManifest(strings.NewReader(string(raw)))
 		if err != nil {
 			return index{}, fmt.Errorf("%s: %v", r.Tag, err)
+		}
+		if o.regulus != "" {
+			if p, _ := regulusValidate(o.regulus, filepath.Join(dir, fmt.Sprintf("%s_%s_app.yaml", id, verText))); len(p) > 0 {
+				return index{}, fmt.Errorf("%s: Regulus refuses this manifest: %s", r.Tag, strings.Join(p, "; "))
+			}
 		}
 		if mf.X.ID != id || mf.X.Version != verText {
 			return index{}, fmt.Errorf("%s: app.yaml says %s %s", r.Tag, mf.X.ID, mf.X.Version)

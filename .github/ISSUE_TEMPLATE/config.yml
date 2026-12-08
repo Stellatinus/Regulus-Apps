@@ -1,0 +1,7 @@
+# Blank issues stay allowed: this repository has app issues, designs and tests,
+# which are not store requests.
+blank_issues_enabled: true
+contact_links:
+  - name: Ask about the Store or an app in Regulus
+    url: https://github.com/Stellatinus/Regulus/issues
+    about: Problems with the store page, the app lifecycle or the dashboard belong in the Regulus repository.

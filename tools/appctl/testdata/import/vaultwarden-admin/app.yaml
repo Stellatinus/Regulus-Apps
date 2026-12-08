@@ -1,0 +1,25 @@
+# imported from https://raw.githubusercontent.com/dani-garcia/vaultwarden.wiki/eec835fad1e837517206eafacb6758a6125fd38c/Enabling-admin-page.md at eec835fad1e837517206eafacb6758a6125fd38c (appctl import: a draft, to be reviewed; remove this line in the review)
+name: vaultwarden
+services:
+  vaultwarden:
+    image: ghcr.io/dani-garcia/vaultwarden@sha256:1040c372b2729dad21a159128fc0e644a9838e43a72d4551c8a52edbb71eb64d
+    restart: unless-stopped
+    volumes:
+      - "{{ volume.data }}:/data/"
+    environment:
+      ADMIN_TOKEN: "{{ secret.admin_token }}"
+x-regulus:
+  id: vaultwarden
+  version: 0.1.0-alpha.1
+  title:
+    en: vaultwarden
+    it: vaultwarden
+  description:
+    en: 'TODO: one sentence about vaultwarden'
+    it: 'TODO: one sentence about vaultwarden'
+  volumes:
+    data:
+      role: data
+  secrets:
+    admin_token:
+      generate: 32

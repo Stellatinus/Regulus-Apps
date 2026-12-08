@@ -1,0 +1,53 @@
+# imported from https://raw.githubusercontent.com/go-gitea/gitea/v1.22.6/docs/content/installation/with-docker.en-us.md at v1.22.6 (appctl import: a draft, to be reviewed; remove this line in the review)
+name: gitea
+services:
+  server:
+    image: gitea/gitea@sha256:91bafbc24216e65fd57288ca1d5a85742f21e227be79c27190f9a17f74698a11
+    environment:
+      USER_UID: "1000"
+      USER_GID: "1000"
+      GITEA__database__DB_TYPE: postgres
+      GITEA__database__HOST: db:5432
+      GITEA__database__NAME: gitea
+      GITEA__database__USER: gitea
+      GITEA__database__PASSWD: "{{ secret.gitea_database_passwd }}"
+    restart: always
+    networks:
+      - gitea
+    volumes:
+      - "{{ volume.gitea }}:/data"
+    ports:
+      - "3000:3000"
+      - "222:22"
+    depends_on:
+      - db
+  db:
+    image: postgres@sha256:bcf09489af026656fa0082b8511dbadd843b18edc0568e7b2c1f736a09c5d01d
+    restart: always
+    environment:
+      POSTGRES_USER: gitea
+      POSTGRES_PASSWORD: "{{ secret.gitea_database_passwd }}"
+      POSTGRES_DB: gitea
+    networks:
+      - gitea
+    volumes:
+      - "{{ volume.postgres }}:/var/lib/postgresql/data"
+networks:
+  gitea: {}
+x-regulus:
+  id: gitea
+  version: 0.1.0-alpha.1
+  title:
+    en: gitea
+    it: gitea
+  description:
+    en: 'TODO: one sentence about gitea'
+    it: 'TODO: one sentence about gitea'
+  volumes:
+    gitea:
+      role: data
+    postgres:
+      role: data
+  secrets:
+    gitea_database_passwd:
+      generate: 32

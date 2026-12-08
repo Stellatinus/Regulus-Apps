@@ -5,3 +5,4 @@ dist/
 /tools/appctl/appctl
 # What a app's build leaves behind
 apps/*/bin/
+.regulus-bin/

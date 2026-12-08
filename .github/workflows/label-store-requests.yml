@@ -1,0 +1,27 @@
+name: Label store requests
+
+# Regulus opens GitHub's new-issue page with a title and a body already filled
+# (`[Store request] <name>`). GitHub ignores `body` for an issue FORM and a person
+# without write access cannot set a label from the address, so the label is put
+# here, by the title: every request is triaged the same way, however it was
+# opened (Regulus-Apps#25).
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  label:
+    name: Label a store request
+    if: startsWith(github.event.issue.title, '[Store request]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Add the label store-request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          REPO: ${{ github.repository }}
+        run: gh issue edit "$ISSUE" --repo "$REPO" --add-label store-request
