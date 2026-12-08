@@ -71,7 +71,7 @@ A new version of an app is a new release even when only the digest changed (`REA
 
 ## The rules are not copied twice
 
-The importer must not carry a copy of what a manifest may contain. After writing a draft it **runs the same check CI runs**. Today that is `appctl check`, which is a copy of a design that has already drifted from the validator in Regulus (`internal/apps`) in both directions (#21); until #21 is done a draft is also checked by hand with that validator, as the ntfy one was. The mapping above is only what turns *a Compose file* into *a manifest*; what a manifest may contain stays in one place.
+The importer must not carry a copy of what a manifest may contain. After writing a draft it **runs the same check CI runs**. That is `appctl check -regulus BIN`: the manifest rules are the validator of Regulus (`regulus app check`, Regulus-Apps#21), so the importer runs it on the draft and does not carry them. The mapping above is only what turns *a Compose file* into *a manifest*; what a manifest may contain stays in one place.
 
 ## What is derived, and where it goes
 

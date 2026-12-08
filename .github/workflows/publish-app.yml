@@ -81,11 +81,12 @@ jobs:
           ID: ${{ inputs.app }}
         run: |
           set -eu
-          printf '%s\n' "$ID" | grep -Eq '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' || { echo "::error::'$ID' is not an app id"; exit 1; }
+          printf '%s\n' "$ID" | grep -Eq '^[a-z0-9][a-z0-9_-]{1,38}$' || { echo "::error::'$ID' is not an app id"; exit 1; }
           [ -f "apps/$ID/app.yaml" ] || { echo "::error::there is no apps/$ID/app.yaml on main"; exit 1; }
           (cd tools/appctl && go build -o "$RUNNER_TEMP/appctl" .)
+          sh scripts/build-regulus.sh "$RUNNER_TEMP/regulus"
           version=$("$RUNNER_TEMP/appctl" version "apps/$ID")
-          "$RUNNER_TEMP/appctl" check -release "$version" "apps/$ID"
+          "$RUNNER_TEMP/appctl" check -release "$version" -regulus "$RUNNER_TEMP/regulus" "apps/$ID"
           git tag -l "app/$ID/v*" | sh scripts/app-version.sh check "$ID" "$version"
           echo "tag=app/$ID/v$version" >>"$GITHUB_OUTPUT"
           echo "Releasing app/$ID/v$version from ${GITHUB_SHA}" >>"$GITHUB_STEP_SUMMARY"

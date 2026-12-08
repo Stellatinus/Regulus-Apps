@@ -196,14 +196,17 @@ func TestBuildIndexRefusesInconsistentReleases(t *testing.T) {
 			t.Fatalf("err = %v", err)
 		}
 	})
-	t.Run("a manifest the rules refuse", func(t *testing.T) {
+	t.Run("a manifest Regulus refuses", func(t *testing.T) {
 		a := t.TempDir()
 		r := good(a)
-		f := filepath.Join(assetDir(a, r.Tag), "radarr_1.4.0_app.yaml")
-		raw, _ := os.ReadFile(f)
-		os.WriteFile(f, []byte(strings.Replace(string(raw), "restart: unless-stopped", "restart: unless-stopped\n    privileged: true", 1)), 0o644)
-		if _, err := buildIndex(opts(a, r)); err == nil || !strings.Contains(err.Error(), "privileged") {
+		o := opts(a, r)
+		o.regulus = fakeRegulus(t, refusal)
+		if _, err := buildIndex(o); err == nil || !strings.Contains(err.Error(), "Regulus refuses") || !strings.Contains(err.Error(), "privileged") {
 			t.Fatalf("err = %v", err)
+		}
+		o.regulus = fakeRegulus(t, `echo '{"ok": true, "findings": []}'`)
+		if _, err := buildIndex(o); err != nil {
+			t.Fatalf("a manifest Regulus accepts: %v", err)
 		}
 	})
 	t.Run("two releases of one version", func(t *testing.T) {

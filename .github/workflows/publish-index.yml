@@ -80,8 +80,9 @@ jobs:
         run: |
           set -eu
           (cd tools/appctl && go build -o "$RUNNER_TEMP/appctl" .)
+          sh scripts/build-regulus.sh "$RUNNER_TEMP/regulus"
           "$RUNNER_TEMP/appctl" check-yanked yanked.txt
-          "$RUNNER_TEMP/appctl" index -releases releases.json -assets assets -repo "$GITHUB_REPOSITORY" -yanked yanked.txt -o index.json
+          "$RUNNER_TEMP/appctl" index -regulus "$RUNNER_TEMP/regulus" -releases releases.json -assets assets -repo "$GITHUB_REPOSITORY" -yanked yanked.txt -o index.json
           "$RUNNER_TEMP/appctl" verify-index index.json
           cat index.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -56,7 +56,7 @@ bump() {
 }
 
 valid_id() {
-	printf '%s\n' "$1" | grep -Eq '^[a-z][a-z0-9]*(-[a-z0-9]+)*$' && [ "${#1}" -ge 2 ] && [ "${#1}" -le 40 ]
+	printf '%s\n' "$1" | grep -Eq '^[a-z0-9][a-z0-9_-]{1,38}$'
 }
 
 # versions_of ID reads tags on stdin and prints the versions of that app that

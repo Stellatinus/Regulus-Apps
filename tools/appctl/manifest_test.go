@@ -52,31 +52,27 @@ func TestManifestRules(t *testing.T) {
 	if len(m.Images) != 1 || !strings.HasSuffix(m.Images[0], digest) {
 		t.Fatalf("images = %v", m.Images)
 	}
-	if _, err := parseManifest(strings.NewReader(strings.Replace(goodManifest, "    restart: unless-stopped", "    restart: unless-stopped\n    cap_add: [NET_BIND_SERVICE]", 1))); err != nil {
-		t.Fatalf("NET_BIND_SERVICE is the one capability that is allowed: %v", err)
+	// Only what the index and this repository need is checked here. A key that
+	// Regulus refuses (publish, limits, size_hint) or accepts (requires, a cache
+	// volume) is the validator's business, not appctl's (Regulus-Apps#21): it
+	// must be read, never refused here.
+	for name, c := range map[string]struct{ from, to string }{
+		"a key appctl does not know": {"  version: 1.4.0", "  version: 1.4.0\n  requires: [container-runtime]"},
+		"a cache volume":             {"role: configuration, size_hint: 1GiB", "role: cache"},
+		"an environment list":        {"    environment:\n      PUID: \"{{ app.uid }}\"\n      PGID: \"{{ app.gid }}\"\n      API_KEY: \"{{ secret.api_key }}\"\n", "    environment: [A=b]\n"},
+	} {
+		src := strings.Replace(goodManifest, c.from, c.to, 1)
+		if src == goodManifest {
+			t.Fatalf("%s: the mutation did not apply", name)
+		}
+		if _, err := parseManifest(strings.NewReader(src)); err != nil {
+			t.Errorf("%s: %v (the validator of Regulus decides, not appctl)", name, err)
+		}
 	}
 	for name, c := range map[string]struct{ from, to, want string }{
-		"image by tag":                  {digest, "", "pinned by digest"},
-		"privileged":                    {"    restart: unless-stopped", "    restart: unless-stopped\n    privileged: true", "privileged"},
-		"host network":                  {"    restart: unless-stopped", "    restart: unless-stopped\n    network_mode: host", "network_mode"},
-		"docker socket":                 {`- "{{ resource.media }}:/media"`, `- "{{ resource.media }}:/media"` + "\n      - \"{{ resource.media }}:/var/run/docker.sock\"", "socket"},
-		"host path":                     {`- "{{ resource.media }}:/media"`, `- "/srv/media:/media"`, "no host path"},
-		"cap_add":                       {"    restart: unless-stopped", "    restart: unless-stopped\n    cap_add: [NET_ADMIN]", "only NET_BIND_SERVICE"},
-		"secret as a value":             {`API_KEY: "{{ secret.api_key }}"`, `API_KEY: hunter2`, "never a value"},
-		"undeclared volume":             {`{{ volume.config }}`, `{{ volume.nothing }}`, "does not declare"},
-		"unknown template":              {`{{ app.uid }}`, `{{ host.name }}`, "does not declare"},
-		"unknown x-regulus key":         {"  version: 1.4.0", "  version: 1.4.0\n  kind: integration", "kind"},
-		"regulus range in the manifest": {"  version: 1.4.0", "  version: 1.4.0\n  regulus: \">=0.4.0\"", "regulus"},
-		"unknown top key":               {"services:", "version: \"3\"\nservices:", "not allowed"},
-		"name differs":                  {"name: radarr", "name: sonarr", "must be the same"},
-		"no italian title":              {"title: { en: Radarr, it: Radarr }", "title: { en: Radarr }", "both en and it"},
-		"bad version":                   {"version: 1.4.0", "version: v1.4", "SemVer"},
-		"bad role":                      {"role: configuration", "role: logs", "role"},
-		"secret with both":              {"api_key: { generate: 32 }", "api_key: { generate: 32, prompt: true }", "never a value"},
-		"short secret":                  {"generate: 32", "generate: 4", "between 16 and 128"},
-		"bad backup":                    {"consistency: stop", "consistency: maybe", "consistency"},
-		"bad permission":                {"[network.lan]", "[LAN]", "permission"},
-		"bad publish":                   {"path: / }", "path: x }", "publish"},
+		"image by tag": {digest, "", "pinned by digest"},
+		"name differs": {"name: radarr", "name: sonarr", "must be the same"},
+		"bad version":  {"version: 1.4.0", "version: v1.4", "SemVer"},
 	} {
 		src := strings.Replace(goodManifest, c.from, c.to, 1)
 		if src == goodManifest {

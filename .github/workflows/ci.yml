@@ -107,9 +107,12 @@ jobs:
         run: |
           set -eu
           (cd tools/appctl && go build -o "$RUNNER_TEMP/appctl" .)
+          # The rules of a manifest are the ones of Regulus: build it and run
+          # `regulus app check` on every changed app (Regulus-Apps#21).
+          sh scripts/build-regulus.sh "$RUNNER_TEMP/regulus"
           dirs=$(printf '%s' "$APPS" | jq -r '.[] | "apps/" + .')
           # shellcheck disable=SC2086
-          "$RUNNER_TEMP/appctl" check $dirs
+          "$RUNNER_TEMP/appctl" check -regulus "$RUNNER_TEMP/regulus" $dirs
           sh scripts/check-app-list.sh
       - name: Pack each app (what a release would upload)
         env:
