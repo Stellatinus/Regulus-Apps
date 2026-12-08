@@ -1,0 +1,24 @@
+# SYNTHETIC, NOT AN UPSTREAM FILE. Written for the test of Regulus-Apps#20 only; it is not copied from any
+# project and its address is invented ("example"). It holds what the real file of Netdata does not:
+# privileged, build, devices, env_file, extends and an unknown key, so that every one is shown to refuse
+# the whole import. Never describe it as upstream.
+# Address:   https://raw.githubusercontent.com/example/refused/v1.0.0/compose.yaml
+# Ref:       v1.0.0 (invented)
+# Read:      not read; written 2026-12-08
+services:
+  app:
+    image: example/app:1.0.0
+    privileged: true
+    build: .
+    devices:
+      - /dev/ttyUSB0:/dev/ttyUSB0
+    env_file: .env
+    network_mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    brand_new_key: true
+  other:
+    image: example/other:1.0.0
+    extends:
+      file: common.yml
+      service: base

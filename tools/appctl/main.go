@@ -23,7 +23,8 @@ const usage = `usage:
   appctl version DIR                          print the version app.yaml says
   appctl index -releases FILE -assets DIR -repo OWNER/NAME [-yanked FILE] [-now TIME] [-valid-days N] [-regulus BIN] -o FILE
   appctl verify-index [-max-age DURATION] FILE
-  appctl check-yanked FILE`
+  appctl check-yanked FILE
+  appctl import [-id ID] [-o DIR] [-registry-timeout D] [-json] [-regulus BIN] URL   write a DRAFT apps/ID/ from an upstream Compose file at a tag or commit (docs/app-import.md)`
 
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -90,6 +91,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 		fmt.Fprintln(stdout, v)
 		return 0
+	case "import":
+		return runImport(args[1:], stdout, stderr, liveImportEnv())
 	case "index":
 		return runIndex(args[1:], stdout, stderr)
 	case "verify-index":

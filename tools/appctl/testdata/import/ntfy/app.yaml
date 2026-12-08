@@ -1,0 +1,39 @@
+# imported from https://raw.githubusercontent.com/binwiederhier/ntfy/v2.38.3/docs/install.md at v2.38.3 (appctl import: a draft, to be reviewed; remove this line in the review)
+name: ntfy
+services:
+  ntfy:
+    image: binwiederhier/ntfy@sha256:03c6bc4476b9d5c12bca548a863307872bd97970d2f11686fc7007e989ac9069
+    command:
+      - serve
+    environment:
+      TZ: UTC
+    user: "{{ app.uid }}:{{ app.gid }}"
+    volumes:
+      - "{{ volume.cache }}:/var/cache/ntfy"
+      - "{{ volume.etc }}:/etc/ntfy"
+    ports:
+      - "80:80"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - wget -q --tries=1 http://localhost:80/v1/health -O - | grep -Eo '"healthy"\s*:\s*true' || exit 1
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    init: true
+x-regulus:
+  id: ntfy
+  version: 0.1.0-alpha.1
+  title:
+    en: ntfy
+    it: ntfy
+  description:
+    en: 'TODO: one sentence about ntfy'
+    it: 'TODO: one sentence about ntfy'
+  volumes:
+    cache:
+      role: data
+    etc:
+      role: data

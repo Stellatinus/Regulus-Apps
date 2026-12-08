@@ -22,6 +22,7 @@ Decisions of this app's development. What concerns every app is in [`../../docs/
 - **`NTFY_BASE_URL`, attachments, behind-proxy:** need a setting the administrator types (Regulus-Apps#17). Without a base URL ntfy still works for plain messages; attachments and some links of the web app do not.
 - **`requires`:** Regulus adds the container runtime to every app, so it is not written.
 - **A health check on port 2586:** copied from upstream (`wget` on `/v1/health`, `"healthy": true`), with the port changed. The image is Alpine-based, so `wget` is there; **not run**.
+- **`TZ` and `permissions` (the importer's draft has the first and not the second, 2026-12-08):** upstream's example sets `TZ=UTC` as optional and the manifest does not, so the container keeps its own time zone; a fixed `UTC` or the machine's zone is a choice for the review (settings are Regulus-Apps#17). `permissions: [network.lan]` is written because the app publishes a port for phones on the local network; the importer writes none and asks, since a permission is a grant (`docs/app-import.md`, "ntfy, compared").
 - **`regulus` range:** is in `catalog.yaml`, not in the manifest, because Regulus refuses the key (`../../docs/decisions.md`).
 
 ## Open

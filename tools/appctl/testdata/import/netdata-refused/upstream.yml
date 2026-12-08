@@ -1,0 +1,40 @@
+# Upstream: the Docker Compose example of Netdata's documentation (packaging/docker/README.md of
+#   netdata/netdata, "Using the docker-compose command"), copied unchanged.
+# Address:   https://raw.githubusercontent.com/netdata/netdata/v2.8.0/packaging/docker/README.md
+# Ref:       v2.8.0 (commit 661d37bedda1561cc1a1cbee8c4ed12dabc0b0a5)
+# Read:      2026-12-08
+# Status:    FETCHED, not reconstructed (the test hands the importer the block under the address above).
+#            It must be REFUSED whole: pid and network_mode host, SYS_ADMIN and SYS_PTRACE,
+#            apparmor:unconfined, the Docker socket, /proc, /sys, /run, a mount option rslave.
+version: '3'
+services:
+  netdata:
+    image: netdata/netdata
+    container_name: netdata
+    pid: host
+    network_mode: host
+    restart: unless-stopped
+    cap_add:
+      - SYS_PTRACE
+      - SYS_ADMIN
+    security_opt:
+      - apparmor:unconfined
+    volumes:
+      - netdataconfig:/etc/netdata
+      - netdatalib:/var/lib/netdata
+      - netdatacache:/var/cache/netdata
+      - /:/host/root:ro,rslave
+      - /etc/passwd:/host/etc/passwd:ro
+      - /etc/group:/host/etc/group:ro
+      - /etc/localtime:/etc/localtime:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /etc/os-release:/host/etc/os-release:ro
+      - /var/log:/host/var/log:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /run/dbus:/run/dbus:ro
+
+volumes:
+  netdataconfig:
+  netdatalib:
+  netdatacache:

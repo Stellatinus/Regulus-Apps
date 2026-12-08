@@ -1,0 +1,6 @@
+# imported from https://raw.githubusercontent.com/go-gitea/gitea/v1.22.6/docs/content/installation/with-docker.en-us.md at v1.22.6: a draft.
+# regulus and category are TODO on purpose: appctl check fails until a person chooses them.
+regulus: TODO
+category: TODO
+suggested: false
+upstream: https://github.com/go-gitea/gitea

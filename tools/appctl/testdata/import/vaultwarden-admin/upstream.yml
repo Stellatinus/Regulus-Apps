@@ -1,0 +1,21 @@
+# Upstream: the Docker Compose example of the page "Enabling admin page" of the Vaultwarden wiki
+#   (the yaml block "docker-compose.yaml" that passes ADMIN_TOKEN, copied unchanged).
+# Read from:  https://raw.githubusercontent.com/wiki/dani-garcia/vaultwarden/Enabling-admin-page.md
+# Ref:        commit eec835fad1e837517206eafacb6758a6125fd38c of dani-garcia/vaultwarden.wiki (the HEAD of
+#             the wiki repository, read with git ls-remote on 2026-12-08).
+# Read:       2026-12-08
+# Status:     FETCHED, not reconstructed. The image has no tag in the file, which is part of what is tested.
+# Address in the test: https://raw.githubusercontent.com/dani-garcia/vaultwarden.wiki/eec835fad1e837517206eafacb6758a6125fd38c/Enabling-admin-page.md
+#             This is NOT a working address (raw.githubusercontent.com serves a wiki only at its HEAD, with no
+#             commit in the path: both forms were tried and answered 404). The test hands the importer the block
+#             under that name to exercise the commit-ref path. A wiki page cannot be imported at a commit by
+#             appctl today: see docs/app-import.md, "What the tests of #20 found".
+services:
+  vaultwarden:
+    image: ghcr.io/dani-garcia/vaultwarden
+    container_name: vaultwarden
+    restart: unless-stopped
+    volumes:
+      - /path/to/vaultwarden/data/:/data/
+    environment:
+      - ADMIN_TOKEN=${VAULTWARDEN_ADMIN_TOKEN}
