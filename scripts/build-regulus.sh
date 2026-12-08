@@ -10,7 +10,8 @@
 #                 a change of the rules in Regulus shows up here as a failing
 #                 check, on purpose: an app Regulus would refuse must not ship.
 # Needs git and Go; the Go of the repository's tooling fetches the toolchain
-# Regulus asks for (GOTOOLCHAIN=auto).
+# Regulus asks for. The build forces GOTOOLCHAIN=auto because actions/setup-go
+# sets GOTOOLCHAIN=local, and Regulus often needs a newer Go than appctl does.
 set -eu
 
 dest=${1:?usage: build-regulus.sh DEST}
@@ -22,5 +23,5 @@ trap 'rm -rf "$work"' EXIT
 git clone --quiet --depth 1 --branch "$ref" "$repo" "$work/regulus"
 commit=$(git -C "$work/regulus" rev-parse HEAD)
 case $dest in /*) out=$dest ;; *) out=$PWD/$dest ;; esac
-(cd "$work/regulus" && go build -o "$out" ./cmd/regulus)
+(cd "$work/regulus" && GOTOOLCHAIN=auto go build -o "$out" ./cmd/regulus)
 echo "regulus built from $repo at $ref ($commit)" >&2
