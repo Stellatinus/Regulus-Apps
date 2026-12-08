@@ -1,0 +1,59 @@
+name: Store request
+description: Ask for an app to be added to the Regulus Store (a custom or automated app, or a project you want in the Store)
+title: "[Store request] "
+labels: ["store-request"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A request is **only a request**: nothing is published from it. A maintainer reads it, runs the importer on the source, reviews the draft and opens a pull request ([how a request becomes an app](https://github.com/Stellatinus/Regulus-Apps/blob/main/docs/store-requests.md)).
+
+        Requests made from Regulus ("Request to add it to the Store") open this repository's new-issue page with the title and the text already filled in; this form is for the same request written by hand.
+
+        **Do not paste anything private**: passwords, tokens, keys, addresses of your own machines, node names.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: The app's name, as a short id (lower-case letters, digits, `-` and `_`).
+      placeholder: ntfy
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source
+      description: The `https://` address of the project's Compose file or repository, at a **tag or a commit**, not a branch.
+      placeholder: https://raw.githubusercontent.com/OWNER/REPO/v1.2.3/docker-compose.yml
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What it is
+      description: One or two sentences, in English.
+    validations:
+      required: true
+  - type: textarea
+    id: components
+    attributes:
+      label: Components
+      description: The services it runs (an application, a database...) with their image, the ports on the container side and where each mounts data. A table, as Regulus writes it, or a list.
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings
+      description: The options a person has to choose (environment variables, files) with a description of each. **Leave a value out when it is private** and write `‹private information›` in its place.
+  - type: textarea
+    id: data
+    attributes:
+      label: Machine-readable (optional)
+      description: The JSON block Regulus produces (`regulus_store_request`), if you have it.
+      render: json
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send
+      options:
+        - label: Nothing in this request is a password, a token, a key or the address of one of my own machines.
+          required: true

@@ -34,6 +34,7 @@ label auto-update "Automatic updates of apps" 0e8a16
 label design "A design to agree before any code" fbca04
 label ntfy "The ntfy app" 1d76db
 label test "A check on a real machine, done by the maintainer" c5def5
+label store-request "A request to add an app to the Store (from Regulus or by hand)" 0e8a16
 
 # General milestones, and one per app (the rule of Regulus-Plugins#21).
 milestone "Core: index, build and workflows" "The tooling of this repository: appctl, the scripts, the workflows, the index."
