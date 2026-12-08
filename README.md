@@ -65,14 +65,18 @@ Apps can be updated by hand or automatically. **Automatic updates are an automat
 
 ## Repository settings these need (not files; Stellatinus/Regulus-Apps#1)
 
-None of these is set, and some are not verifiable from a file:
+What each setting is, and what was **seen** on 2026-12-08 through the GitHub API (read only; the environments, Pages and the Actions settings are not readable from where this was checked, so those are unknown, not "set"):
 
-- **Protect `main`** (pull requests, and **All checks** as the required check) and restrict who can create `app/*` tags.
-- **The environment `app-release`** with required reviewers, used by the publishing job and by the signing job.
-- **Pages** with "GitHub Actions" as its source, and the environment `github-pages`.
-- **The signature names `publish-index.yml` at `refs/heads/main`.** The store client in Regulus will pin that identity (as it does for plugins, Stellatinus/Regulus#502).
-- GitHub switches off scheduled workflows of a repository with no activity for 60 days.
-- Labels and milestones: run `scripts/setup-github.sh` (needs `gh`, signed in with write access).
+| Setting | State |
+|---|---|
+| **Protect `main`** (pull requests; **All checks** required) | **not set** (the API answers "Branch not protected") |
+| **A ruleset that restricts who creates `app/*` tags** | **not set** (no ruleset exists) |
+| **The environment `app-release`** with required reviewers, used by the publishing job and the signing job | unknown: not readable |
+| **Pages** with "GitHub Actions" as its source, and the environment `github-pages` | unknown: not readable; the run of 2026-11-30 failed with 404 at the Pages step, so it was off then |
+| **The signature names `publish-index.yml` at `refs/heads/main`**; the store client will pin that identity (Regulus#502) | nothing to set here |
+| **Labels and milestones** (`scripts/setup-github.sh`) | **set**: every open issue has a milestone and the labels exist (2026-12-08) |
+
+GitHub switches off scheduled workflows of a repository with no activity for 60 days: the index expires unless someone runs **Publish index**. A maintainer's checklist for the four settings that are not set or not known is in [#1](https://github.com/Stellatinus/Regulus-Apps/issues/1).
 
 ## What is verified
 
