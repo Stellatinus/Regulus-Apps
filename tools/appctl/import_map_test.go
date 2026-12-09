@@ -530,11 +530,68 @@ func TestRowDropExtensions(t *testing.T) {
 }
 
 func TestRowUnknownKey(t *testing.T) {
-	for _, k := range []string{"brand_new_key", "tty", "stdin_open", "mem_limit", "links", "cpus", "healthcheck_extra"} {
+	for _, k := range []string{"brand_new_key", "links", "healthcheck_extra"} {
 		m, rep := testMapper()
 		svcOf(t, m, "app:\n  image: x/y:1.0.0\n  "+k+": 1\n")
 		if !hasNote(rep.Refused, k) {
 			t.Errorf("%s must be refused by name: %+v", k, rep.Refused)
+		}
+	}
+}
+
+// Regulus-Apps#27: the six keys the validator of Regulus accepts.
+func TestRowFlagsAndLimitKeys(t *testing.T) {
+	m, rep := testMapper()
+	out := svcOf(t, m, "app:\n  image: x/y:1.0.0\n  tty: true\n  stdin_open: true\n  mem_limit: 512m\n  mem_reservation: 256m\n  cpus: 1.5\n  pids_limit: 200\n")
+	for _, k := range []string{"tty", "stdin_open", "mem_limit", "mem_reservation", "cpus", "pids_limit"} {
+		if !out.has(k) {
+			t.Errorf("%s was not kept", k)
+		}
+	}
+	if len(rep.Refused) != 0 {
+		t.Fatalf("refused %+v", rep.Refused)
+	}
+	n := 0
+	for _, q := range rep.Questions {
+		if strings.Contains(q.Text, "limits the service") {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("the limits are asked once per service, not %d times: %+v", n, rep.Questions)
+	}
+	// -1 is Compose's "no limit" for pids; 0 and words are not accepted.
+	for _, ok := range []string{"pids_limit: -1", "mem_limit: 1073741824", "cpus: \"0.5\"", "mem_limit: 2g", "tty: false"} {
+		m, rep := testMapper()
+		svcOf(t, m, "app:\n  image: x/y:1.0.0\n  "+ok+"\n")
+		if len(rep.Refused) != 0 {
+			t.Errorf("%s was refused: %+v", ok, rep.Refused)
+		}
+	}
+	for _, bad := range []string{"tty: yes please", "stdin_open: 1", "pids_limit: 0", "pids_limit: lots", "mem_limit: lots", "mem_limit: 0m", "cpus: 0", "cpus: many", "mem_reservation: -5", "mem_limit: [1]"} {
+		m, rep := testMapper()
+		svcOf(t, m, "app:\n  image: x/y:1.0.0\n  "+bad+"\n")
+		if len(rep.Refused) == 0 {
+			t.Errorf("%s was accepted", bad)
+		}
+	}
+}
+
+// Regulus-Apps#27: a published port asks for network.lan; a loopback one does not.
+func TestPermissionFollowsTheBindAddress(t *testing.T) {
+	for in, lan := range map[string]bool{
+		"ports: [\"80:80\"]":                                         true,
+		"ports: [\"0.0.0.0:80:80\"]":                                 true,
+		"ports: [\"127.0.0.1:8080:80\"]":                             false,
+		"ports: [\"[::1]:8080:80\"]":                                 false,
+		"ports: [80]":                                                false, // no host port: nothing published
+		"ports: [{target: 80, published: 8080}]":                     true,
+		"ports: [{target: 80, published: 8080, host_ip: 127.0.0.1}]": false,
+	} {
+		m, _ := testMapper()
+		svcOf(t, m, "app:\n  image: x/y:1.0.0\n  "+in+"\n")
+		if m.lan != lan {
+			t.Errorf("%s: lan = %v, want %v", in, m.lan, lan)
 		}
 	}
 }

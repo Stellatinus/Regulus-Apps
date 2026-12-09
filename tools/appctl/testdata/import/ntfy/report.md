@@ -1,6 +1,6 @@
 # Import of ntfy from https://raw.githubusercontent.com/binwiederhier/ntfy/v2.38.3/docs/install.md (v2.38.3), 2026-12-08
 
-The file: tag v2.38.3, SHA-256 51adc7d90bfd4dea2bcaabdec4b6a3f6668cfa5a4f412e9fa1a094ab1230755f, read at 2026-12-08T10:00:00Z.
+The page: tag v2.38.3, SHA-256 1c7a5ff07f76ad80b3c88df441e7bb6b2d1fc6a6beedfa24f976f0cbc594ead8, read at 2026-12-08T10:00:00Z. The Compose file is block 1, lines 6-35 of the page.
 
 ## Images
 
@@ -58,8 +58,8 @@ Options: v2.38.3. Default taken: v2.38.3.
 **Q9** (x-regulus.description) Title and description: the draft has the id as the title and a TODO as the description, in English and in Italian. A person who speaks Italian must write the Italian text; the importer never invents it.
 Default taken: TODO.
 
-**Q10** (x-regulus.permissions) Does the app need the permission network.lan (a published port reachable from the local network)? It is a permission an administrator approves, so the draft asks for none.
-Options: none; network.lan. Default taken: none.
+**Q10** (x-regulus.permissions) The draft asks for the permission network.lan, because a port is published on every address of the machine. It is a request: the administrator approves it at install. Remove it if the port is only meant for the machine itself.
+Options: network.lan; none. Default taken: network.lan.
 
 ## Written and checked
 

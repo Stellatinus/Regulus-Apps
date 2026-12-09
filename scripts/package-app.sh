@@ -11,9 +11,13 @@
 #   <id>_<version>.tar.gz.sha256       "<sha256>  <file name>"
 #   <id>_<version>_app.yaml            a copy of the manifest, which the app
 #   <id>_<version>_catalog.yaml        index is built from, and of catalog.yaml
+#   <id>_<version>_settings.yaml       when the app has settings.yaml (Regulus-Apps#17)
+#   <id>_<version>_test-record.yaml    when it has test-record.yaml: evidence for
+#                                      the index (the summary only), never packed
 # The archive holds one directory named after the app id with app.yaml,
-# catalog.yaml, the icon (x-regulus.icon) and the widgets/ directory when there
-# is one. README.md, CHANGELOG.md, decisions.md and tests are not packed.
+# catalog.yaml, settings.yaml when there is one, the icon (x-regulus.icon) and
+# the widgets/ directory when there is one. README.md, CHANGELOG.md,
+# decisions.md, test-record.yaml and tests are not packed.
 #
 # Nothing is signed here: the index is signed (publish-index.yml). The manifest
 # was already validated by `appctl check`; this script only reads two lines of
@@ -40,6 +44,7 @@ trap 'rm -rf "$work"' EXIT
 stage="$work/$id"
 mkdir -p "$stage"
 cp "$src/app.yaml" "$src/catalog.yaml" "$stage/"
+if [ -f "$src/settings.yaml" ]; then cp "$src/settings.yaml" "$stage/"; fi
 
 if [ -n "$icon" ]; then
 	case "$icon" in
@@ -72,4 +77,6 @@ mv "$archive.tmp" "$archive"
 (cd "$out" && sha256sum "$(basename "$archive")" >"$(basename "$archive").sha256")
 cp "$here/$src/app.yaml" "$out/${id}_${version}_app.yaml"
 cp "$here/$src/catalog.yaml" "$out/${id}_${version}_catalog.yaml"
+if [ -f "$src/settings.yaml" ]; then cp "$here/$src/settings.yaml" "$out/${id}_${version}_settings.yaml"; fi
+if [ -f "$src/test-record.yaml" ]; then cp "$here/$src/test-record.yaml" "$out/${id}_${version}_test-record.yaml"; fi
 echo "$archive"

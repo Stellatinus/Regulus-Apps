@@ -1,6 +1,6 @@
 # Import of netdata from https://raw.githubusercontent.com/netdata/netdata/v2.8.0/packaging/docker/README.md (v2.8.0), 2026-12-08
 
-The file: tag v2.8.0, SHA-256 710c05f6ad5094fd3b7d2df744e6f24ddf7115a8205e0f6e46a35225ecf92439, read at 2026-12-08T10:00:00Z.
+The page: tag v2.8.0, SHA-256 da384f7063b5c8370f9ab523755f41c9548350b298874fd204577f1efd303cf5, read at 2026-12-08T10:00:00Z. The Compose file is block 1, lines 6-45 of the page.
 
 ## Images
 

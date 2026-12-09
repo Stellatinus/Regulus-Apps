@@ -1,6 +1,6 @@
 # Import of gitea from https://raw.githubusercontent.com/go-gitea/gitea/v1.22.6/docs/content/installation/with-docker.en-us.md (v1.22.6), 2026-12-08
 
-The file: tag v1.22.6, SHA-256 de63798344f87e7b1447df3b4c81855afecc2e86ca82e096051395a5dfaeab01, read at 2026-12-08T10:00:00Z.
+The page: tag v1.22.6, SHA-256 522fd555a63cbc8b038f6092677c1437b6c7d261774f0ce41e55edff49e10c15, read at 2026-12-08T10:00:00Z. The Compose file is block 1, lines 6-58 of the page.
 
 ## Images
 
@@ -83,8 +83,8 @@ Options: 14.19; 14 (the tag in the file, a floating tag). Default taken: 14.19.
 **Q12** (x-regulus.description) Title and description: the draft has the id as the title and a TODO as the description, in English and in Italian. A person who speaks Italian must write the Italian text; the importer never invents it.
 Default taken: TODO.
 
-**Q13** (x-regulus.permissions) Does the app need the permission network.lan (a published port reachable from the local network)? It is a permission an administrator approves, so the draft asks for none.
-Options: none; network.lan. Default taken: none.
+**Q13** (x-regulus.permissions) The draft asks for the permission network.lan, because a port is published on every address of the machine. It is a request: the administrator approves it at install. Remove it if the port is only meant for the machine itself.
+Options: network.lan; none. Default taken: network.lan.
 
 ## Written and checked
 

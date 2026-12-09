@@ -16,6 +16,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -36,7 +37,8 @@ type ReportSource struct {
 	URL    string `json:"url"`
 	Ref    string `json:"ref"`
 	Kind   string `json:"ref_kind"`
-	SHA256 string `json:"sha256"`
+	SHA256 string `json:"sha256"` // of what was fetched: the whole page for a Markdown page
+	Block  string `json:"block,omitempty"`
 	ReadAt string `json:"read_at"`
 }
 
@@ -72,6 +74,7 @@ func liveImportEnv() importEnv {
 
 type importOptions struct {
 	URL, ID, Out, RegulusBin string
+	Block                    int // the Compose block of a Markdown page; 0 when the page has one
 }
 
 // draftFiles is the text of what would be written.
@@ -85,6 +88,7 @@ func runImport(args []string, stdout, stderr io.Writer, env importEnv) int {
 	timeout := fs.Duration("registry-timeout", 30*time.Second, "the time each question to a registry may take")
 	asJSON := fs.Bool("json", false, "print the report as JSON")
 	reg := fs.String("regulus", "", "a `regulus` executable: also run its validator on the draft")
+	block := fs.Int("block", 0, "for a Markdown page: the number of the fenced Compose block (needed when the page has more than one)")
 	if fs.Parse(args) != nil || fs.NArg() != 1 {
 		fmt.Fprintln(stderr, usage)
 		return 2
@@ -93,7 +97,7 @@ func runImport(args []string, stdout, stderr io.Writer, env importEnv) int {
 		env.Now = time.Now
 	}
 	env.Registry = timeoutRegistry{env.Registry, *timeout}
-	rep, _, err := doImport(context.Background(), importOptions{URL: fs.Arg(0), ID: *id, Out: *out, RegulusBin: *reg}, env)
+	rep, _, err := doImport(context.Background(), importOptions{URL: fs.Arg(0), ID: *id, Out: *out, RegulusBin: *reg, Block: *block}, env)
 	if err != nil {
 		fmt.Fprintln(stderr, "error:", err)
 		return 1
@@ -143,13 +147,24 @@ func doImport(ctx context.Context, o importOptions, env importEnv) (*Report, *dr
 	if err != nil {
 		return nil, nil, err
 	}
+	pageSHA, blockNote := fileDigest(data), ""
+	if isMarkdown(addr.Path) {
+		b, err := pickBlock(data, o.Block)
+		if err != nil {
+			return nil, nil, fmt.Errorf("%s: %v", o.URL, err)
+		}
+		blockNote = fmt.Sprintf("block %d, lines %d-%d of the page", b.N, b.Start, b.End)
+		data = b.Body
+	} else if o.Block != 0 {
+		return nil, nil, errors.New("-block is for a Markdown page; this address is a file")
+	}
 	doc, err := parseCompose(data)
 	if err != nil {
 		return nil, nil, fmt.Errorf("%s: %v", o.URL, err)
 	}
 	now := env.Now()
 	rep := &Report{
-		Source: ReportSource{URL: o.URL, Ref: addr.Ref, Kind: addr.Kind, SHA256: fileDigest(data), ReadAt: now.UTC().Format(time.RFC3339)},
+		Source: ReportSource{URL: o.URL, Ref: addr.Ref, Kind: addr.Kind, SHA256: pageSHA, Block: blockNote, ReadAt: now.UTC().Format(time.RFC3339)},
 		Images: []ImageEntry{}, Mapped: []Note{}, Dropped: []Note{}, Refused: []Note{}, Questions: []Question{}, Checks: []string{}, Written: []string{},
 	}
 	m := newMapper(rep, env.Registry, env.Now)
@@ -238,8 +253,8 @@ func doImport(ctx context.Context, o importOptions, env importEnv) (*Report, *dr
 		}
 	}
 	m.ask("", "x-regulus.description", "Title and description: the draft has the id as the title and a TODO as the description, in English and in Italian. A person who speaks Italian must write the Italian text; the importer never invents it.", nil, "TODO")
-	if m.published {
-		m.ask("", "x-regulus.permissions", "Does the app need the permission network.lan (a published port reachable from the local network)? It is a permission an administrator approves, so the draft asks for none.", []string{"none", "network.lan"}, "none")
+	if m.lan {
+		m.ask("", "x-regulus.permissions", "The draft asks for the permission network.lan, because a port is published on every address of the machine. It is a request: the administrator approves it at install. Remove it if the port is only meant for the machine itself.", []string{"network.lan", "none"}, "network.lan")
 	}
 	for i := range rep.Questions {
 		rep.Questions[i].ID = fmt.Sprintf("Q%d", i+1)
@@ -366,6 +381,9 @@ func buildDraft(id, rawURL string, addr sourceAddr, m *mapper, names []string, o
 		}
 		xr.set("volumes", vols)
 	}
+	if m.lan {
+		xr.set("permissions", []any{"network.lan"})
+	}
 	if len(m.secrets) > 0 {
 		sec := newOmap()
 		for _, s := range m.secrets {
@@ -397,7 +415,7 @@ func buildDraft(id, rawURL string, addr sourceAddr, m *mapper, names []string, o
 	}
 	enc.Close()
 
-	upstream := "https://github.com/" + addr.Owner + "/" + addr.Repo
+	upstream := "https://" + addr.Host + "/" + addr.Owner + "/" + addr.Repo
 	if _, err := url.Parse(upstream); err != nil {
 		return nil, err
 	}
@@ -451,7 +469,11 @@ func (r *Report) Markdown() string {
 		date = date[:10]
 	}
 	fmt.Fprintf(&b, "# Import of %s from %s (%s), %s\n\n", r.ID, r.Source.URL, r.Source.Ref, date)
-	fmt.Fprintf(&b, "The file: %s %s, SHA-256 %s, read at %s.\n\n", r.Source.Kind, r.Source.Ref, r.Source.SHA256, r.Source.ReadAt)
+	if r.Source.Block != "" {
+		fmt.Fprintf(&b, "The page: %s %s, SHA-256 %s, read at %s. The Compose file is %s.\n\n", r.Source.Kind, r.Source.Ref, r.Source.SHA256, r.Source.ReadAt, r.Source.Block)
+	} else {
+		fmt.Fprintf(&b, "The file: %s %s, SHA-256 %s, read at %s.\n\n", r.Source.Kind, r.Source.Ref, r.Source.SHA256, r.Source.ReadAt)
+	}
 
 	b.WriteString("## Images\n\n")
 	if len(r.Images) == 0 {
