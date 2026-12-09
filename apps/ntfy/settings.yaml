@@ -1,0 +1,44 @@
+# The options of ntfy the store can show as a form (docs/app-settings.md,
+# Regulus-Apps#17). Every option of server.yml is also an NTFY_* variable, so
+# each setting goes to an environment variable and there is no file to render.
+#
+# What is NOT here, on purpose: NTFY_AUTH_DEFAULT_ACCESS. It stays fixed in
+# app.yaml (deny-all) until Regulus applies settings (Regulus#746): an installation
+# that does not know this file must still start closed, not open (decisions.md).
+#
+# The names of the variables are the project's option names written in
+# capitals with underscores, from its configuration page. Not checked against
+# the running image (it was never started): the [Test] issue of the app does it.
+format: 1
+settings:
+  - id: base_url
+    type: string
+    level: basic
+    label: { en: Public address, it: Indirizzo pubblico }
+    help:
+      en: The address people and phones use to reach this server, for example https://ntfy.example.org. Needed for attachments, e-mail and the links of the web app. Leave empty to use it on the local network only.
+      it: L'indirizzo con cui persone e telefoni raggiungono questo server, per esempio https://ntfy.example.org. Serve per gli allegati, l'e-mail e i link dell'app web. Lascia vuoto per usarlo solo nella rete locale.
+    default: ""
+    validate: { pattern: '^https?://[^/ ]+(/.*)?$', max_length: 200 }
+    target: { env: { service: ntfy, name: NTFY_BASE_URL } }
+    since: 0.1.0-alpha.1
+  - id: behind_proxy
+    type: bool
+    level: basic
+    label: { en: Behind a reverse proxy, it: Dietro un reverse proxy }
+    help:
+      en: Turn it on when a reverse proxy sits in front of ntfy, so that the real address of each visitor is used for rate limits.
+      it: Attivalo quando un reverse proxy sta davanti a ntfy, così per i limiti di frequenza si usa l'indirizzo reale di ogni visitatore.
+    default: false
+    target: { env: { service: ntfy, name: NTFY_BEHIND_PROXY }, format: "true/false" }
+    since: 0.1.0-alpha.1
+  - id: enable_signup
+    type: bool
+    level: advanced
+    label: { en: Let people sign up, it: Consenti la registrazione }
+    help:
+      en: Anyone who can reach the web app may create a user. Keep it off unless the server is open to people you trust.
+      it: Chiunque raggiunga l'app web può creare un utente. Lascialo spento a meno che il server sia aperto a persone di fiducia.
+    default: false
+    target: { env: { service: ntfy, name: NTFY_ENABLE_SIGNUP }, format: "true/false" }
+    since: 0.1.0-alpha.1
