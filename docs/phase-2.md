@@ -85,9 +85,9 @@ Written as issues or comments there, **front end excluded** until the components
 | #820 one reader of a Compose file | the three options of [custom-app.md](custom-app.md) |
 | #296 reverse proxy manager | NPM is an app, not a backend: [nginx-proxy-manager.md](nginx-proxy-manager.md) |
 | #793, #898 the Store and the per-app page | the data contract of the page |
-| new: quick deploy and profiles | the lifecycle half of [quick-deploy.md](quick-deploy.md) |
-| new `[Dashboard]` (deferred) | the single app page, drawn on components, after they exist |
-| Regulus-Automations `app-auto-update` | the guards table of [auto-update.md](auto-update.md) |
+| #907 quick install and profiles | the lifecycle half of [quick-deploy.md](quick-deploy.md) |
+| #908 `[Dashboard]` (deferred, Backlog) | the single app page, drawn on components, after they exist |
+| Regulus-Automations#14 `app-auto-update` | the guards table of [auto-update.md](auto-update.md) |
 
 ## To start phase 2 in a new session
 
