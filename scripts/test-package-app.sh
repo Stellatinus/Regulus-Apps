@@ -60,6 +60,16 @@ cp "$a" first.tar.gz
 "$here/package-app.sh" apps/full dist >/dev/null 2>&1 && ok "an app with an icon and widgets is packed" || bad "an app with an icon and widgets is packed"
 tar -tzf dist/full_1.2.3-beta.1.tar.gz | sort | tr '\n' ' ' | grep -q '^full/ full/app.yaml full/catalog.yaml full/icon.svg full/widgets/ full/widgets/status.yaml $' && ok "the icon and the widgets are in the archive; README and CHANGELOG are not" || bad "the full archive layout ($(tar -tzf dist/full_1.2.3-beta.1.tar.gz | tr '\n' ' '))"
 
+mkdir -p apps/conf
+manifest conf 1.0.0 >apps/conf/app.yaml
+echo "category: tools" >apps/conf/catalog.yaml
+echo "format: 1" >apps/conf/settings.yaml
+echo "format: 1" >apps/conf/test-record.yaml
+"$here/package-app.sh" apps/conf dist >/dev/null 2>&1 && ok "an app with settings and a test record is packed" || bad "an app with settings and a test record is packed"
+tar -tzf dist/conf_1.0.0.tar.gz | sort | tr '\n' ' ' | grep -q '^conf/ conf/app.yaml conf/catalog.yaml conf/settings.yaml $' && ok "settings.yaml is in the archive, the test record is not" || bad "the conf archive layout ($(tar -tzf dist/conf_1.0.0.tar.gz | tr '\n' ' '))"
+[ -f dist/conf_1.0.0_settings.yaml ] && [ -f dist/conf_1.0.0_test-record.yaml ] && ok "the index copies of settings and test record are written" || bad "the index copies of settings and test record are written"
+[ ! -f dist/mini_1.0.0_settings.yaml ] && [ ! -f dist/mini_1.0.0_test-record.yaml ] && ok "an app without them gets no copies" || bad "an app without them gets no copies"
+
 for p in noicon escape wrongdir nocat link; do
 	if "$here/package-app.sh" "apps/$p" refused >/dev/null 2>err.txt; then
 		bad "$p is refused"

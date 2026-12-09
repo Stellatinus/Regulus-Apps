@@ -37,3 +37,5 @@ x-regulus:
       role: data
     etc:
       role: data
+  permissions:
+    - network.lan

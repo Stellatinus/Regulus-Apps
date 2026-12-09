@@ -66,18 +66,20 @@ type mapper struct {
 	now  func() time.Time
 	svcs map[string]bool // every service of the file
 	// vols are the volumes of the draft's x-regulus, in order.
-	vols      []volDecl
-	volNames  map[string]bool
-	named     map[string]string // a named volume of the file → its name in the draft
-	declared  map[string]bool   // top-level volumes of the file
-	nets      map[string]bool   // top-level networks of the file
-	secrets   []secretDecl
-	secNames  map[string]bool
-	secByVal  map[string]string // sha256 of a secret's value → its name
-	askedVol  map[string]bool
-	askedSvc  map[string]bool
-	comments  map[string][]string // a service → comments for the draft
-	published bool                // some port is published
+	vols        []volDecl
+	volNames    map[string]bool
+	named       map[string]string // a named volume of the file → its name in the draft
+	declared    map[string]bool   // top-level volumes of the file
+	nets        map[string]bool   // top-level networks of the file
+	secrets     []secretDecl
+	secNames    map[string]bool
+	secByVal    map[string]string // sha256 of a secret's value → its name
+	askedVol    map[string]bool
+	askedSvc    map[string]bool
+	comments    map[string][]string // a service → comments for the draft
+	published   bool                // some port is published
+	lan         bool                // some port is published on every address, so on the LAN
+	limitsAsked map[string]bool     // a service whose limits were asked
 }
 
 func newMapper(rep *Report, reg Registry, now func() time.Time) *mapper {
@@ -85,7 +87,7 @@ func newMapper(rep *Report, reg Registry, now func() time.Time) *mapper {
 		rep: rep, reg: reg, now: now,
 		svcs: map[string]bool{}, volNames: map[string]bool{}, named: map[string]string{},
 		declared: map[string]bool{}, nets: map[string]bool{}, secNames: map[string]bool{},
-		secByVal: map[string]string{}, askedVol: map[string]bool{}, askedSvc: map[string]bool{},
+		secByVal: map[string]string{}, askedVol: map[string]bool{}, askedSvc: map[string]bool{}, limitsAsked: map[string]bool{},
 		comments: map[string][]string{},
 	}
 }
@@ -397,6 +399,12 @@ func (m *mapper) mapPorts(svc string, v any, out *omap) {
 	out.set("ports", res)
 }
 
+// isLoopback is true for a bind address that only the machine itself reaches.
+func isLoopback(bind string) bool {
+	b := strings.Trim(bind, "[]")
+	return b == "127.0.0.1" || b == "::1" || b == "localhost"
+}
+
 // splitShortPort returns the host port (without a range's end), the bind
 // address and a note for the report.
 func splitShortPort(s string) (host, bind, note string) {
@@ -419,6 +427,9 @@ func splitShortPort(s string) (host, bind, note string) {
 
 func (m *mapper) askPort(svc, port, host, bind string) {
 	m.published = true
+	if !isLoopback(bind) {
+		m.lan = true
+	}
 	text := fmt.Sprintf("Host port of %s: the upstream host port %s is kept; it may be taken by another app, or the machine's service (Regulus#745).", port, host)
 	if n, err := strconv.Atoi(strings.SplitN(host, "-", 2)[0]); err == nil && n < 1024 {
 		text += " It is below 1024: a non-root user cannot bind it unless the runtime allows it (Regulus#745)."
@@ -930,6 +941,61 @@ func (m *mapper) mapDeployLimits(svc string, v any) {
 	m.ask(svc, "deploy.resources.limits", "The file limits the service ("+strings.Join(nums, ", ")+"). Regulus does not accept limits yet (Regulus#760): which limits should the app declare when it does?", []string{"as upstream", "other"}, "as upstream")
 }
 
+// mapFlag is the row "tty, stdin_open": kept when it is a boolean. They change
+// how a program reads its input and cost nothing; a value that is not true or
+// false is refused rather than guessed.
+func (m *mapper) mapFlag(svc, key string, v any, out *omap) {
+	b, ok := v.(bool)
+	if !ok {
+		m.refuse(svc, key, key+" must be true or false")
+		return
+	}
+	out.set(key, b)
+	m.mapped(svc, key, "kept as written")
+}
+
+var memSizeRE = regexp.MustCompile(`(?i)^\d+(\.\d+)?\s*(b|k|kb|kib|m|mb|mib|g|gb|gib)?$`)
+
+// mapLimitKey is the row "mem_limit, mem_reservation, cpus, pids_limit": kept
+// when the value has the shape Compose reads (a size, a positive number, a
+// positive count or -1), and asked once per service, because a limit that
+// suits the upstream author's machine may not suit the administrator's.
+func (m *mapper) mapLimitKey(svc, key string, v any, out *omap) {
+	ok := false
+	switch key {
+	case "mem_limit", "mem_reservation":
+		switch x := v.(type) {
+		case int:
+			ok = x > 0
+		case string:
+			ok = memSizeRE.MatchString(strings.TrimSpace(x)) && !strings.HasPrefix(strings.TrimSpace(x), "0")
+		}
+	case "cpus":
+		switch x := v.(type) {
+		case int:
+			ok = x > 0
+		case float64:
+			ok = x > 0
+		case string:
+			f, err := strconv.ParseFloat(strings.TrimSpace(x), 64)
+			ok = err == nil && f > 0
+		}
+	case "pids_limit":
+		x, isInt := v.(int)
+		ok = isInt && (x > 0 || x == -1)
+	}
+	if !ok {
+		m.refuse(svc, key, "the value is not one Compose reads for "+key+" (a size such as 512m, a positive number of cpus, a positive count of processes or -1)")
+		return
+	}
+	out.set(key, v)
+	m.mapped(svc, key, fmt.Sprintf("kept as written (%v)", v))
+	if !m.limitsAsked[svc] {
+		m.limitsAsked[svc] = true
+		m.ask(svc, key, "The file limits the service ("+key+" "+fmt.Sprint(v)+", and perhaps more). The limits are kept as written: are they right for the machines that will run the app?", []string{"as upstream", "remove", "other"}, "as upstream")
+	}
+}
+
 // mapCaps is the row "cap_add NET_BIND_SERVICE; cap_drop, security_opt
 // no-new-privileges": kept. Any other capability or security option is refused.
 func (m *mapper) mapCaps(svc, key string, v any, out *omap) {
@@ -1046,6 +1112,10 @@ func (m *mapper) mapService(svc string, in *omap) *omap {
 			m.mapLinks(svc, k, v, out)
 		case k == "deploy":
 			m.mapDeployLimits(svc, v)
+		case k == "tty" || k == "stdin_open":
+			m.mapFlag(svc, k, v, out)
+		case k == "mem_limit" || k == "mem_reservation" || k == "cpus" || k == "pids_limit":
+			m.mapLimitKey(svc, k, v, out)
 		case k == "cap_add" || k == "cap_drop" || k == "security_opt":
 			m.mapCaps(svc, k, v, out)
 		case k == "container_name":

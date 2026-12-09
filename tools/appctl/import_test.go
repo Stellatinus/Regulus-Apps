@@ -229,8 +229,8 @@ func TestImportJSON(t *testing.T) {
 	}
 	var r struct {
 		Source struct {
-			URL, Ref, SHA256 string
-			ReadAt           string `json:"read_at"`
+			URL, Ref, SHA256, Block string
+			ReadAt                  string `json:"read_at"`
 		}
 		Images    []ImageEntry
 		Mapped    []Note
@@ -242,7 +242,7 @@ func TestImportJSON(t *testing.T) {
 		t.Fatal(err)
 	}
 	data, _ := os.ReadFile(filepath.Join("testdata", "import", c.name, "upstream.yml"))
-	if r.Source.URL != c.url || r.Source.Ref != "v1.22.6" || r.Source.SHA256 != fileDigest(data) || r.Source.ReadAt != "2026-12-08T10:00:00Z" {
+	if r.Source.URL != c.url || r.Source.Ref != "v1.22.6" || r.Source.SHA256 != fileDigest(pageOf(data)) || !strings.HasPrefix(r.Source.Block, "block 1, lines ") || r.Source.ReadAt != "2026-12-08T10:00:00Z" {
 		t.Errorf("source = %+v", r.Source)
 	}
 	if len(r.Images) != 2 || r.Images[0].Digest != fakeDigest("gitea/gitea", "1.22.6") || r.Images[1].Tag != "14.19" || len(r.Images[1].Platforms) != 2 {
@@ -391,7 +391,6 @@ var ntfyDifferences = []struct {
 	{".services.ntfy.volumes", "`{{ volume.cache }}`"},
 	{".services.ntfy.healthcheck.test", "health check"},
 	{".x-regulus.volumes", "`x-regulus.volumes`"},
-	{".x-regulus.permissions", "`permissions`"},
 	{".x-regulus.description", "description"},
 }
 

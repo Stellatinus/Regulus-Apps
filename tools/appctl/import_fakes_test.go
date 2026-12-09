@@ -84,11 +84,21 @@ func (s *fakeSource) Fetch(_ context.Context, rawURL string) ([]byte, error) {
 
 var fakeNow = time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC)
 
+// pageOf wraps a block in a Markdown page.
+func pageOf(block []byte) []byte {
+	return []byte("# A page of the project's documentation\n\nSome text before.\n\n```yaml\n" + string(block) + "```\n\nMore text.\n\n```bash\ndocker compose up -d\n```\n")
+}
+
 func testEnv(t *testing.T, url, file string) (importEnv, *fakeRegistry, *fakeSource) {
 	t.Helper()
 	data, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if isMarkdown(url) {
+		// The fixture is the fenced block of a real page (Regulus-Apps#26): the
+		// importer is handed a page that holds it, as the address says.
+		data = pageOf(data)
 	}
 	reg, src := newFakeRegistry(), &fakeSource{files: map[string][]byte{url: data}}
 	return importEnv{Source: src, Registry: reg, Now: func() time.Time { return fakeNow }}, reg, src

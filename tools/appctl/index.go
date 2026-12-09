@@ -32,14 +32,21 @@ type index struct {
 }
 
 type indexApp struct {
-	ID          string         `json:"id"`
-	Title       text           `json:"title"`
-	Description text           `json:"description"`
-	Category    string         `json:"category"`
-	Suggested   bool           `json:"suggested"`
-	Upstream    string         `json:"upstream"`
-	Homepage    string         `json:"homepage"`
-	Versions    []indexVersion `json:"versions"`
+	ID          string `json:"id"`
+	Title       text   `json:"title"`
+	Description text   `json:"description"`
+	Category    string `json:"category"`
+	Suggested   bool   `json:"suggested"`
+	Upstream    string `json:"upstream"`
+	Homepage    string `json:"homepage"`
+	// The sheet, from the newest version (docs/app-sheet.md): the store page of
+	// the app is drawn from these and nothing else.
+	Integrated   bool           `json:"integrated"`
+	Sheet        *sheet         `json:"sheet,omitempty"`
+	Internet     *internet      `json:"internet,omitempty"`
+	Access       *access        `json:"access,omitempty"`
+	Requirements *requirements  `json:"requirements,omitempty"`
+	Versions     []indexVersion `json:"versions"`
 }
 
 type indexVersion struct {
@@ -52,6 +59,19 @@ type indexVersion struct {
 	Artifact    artifact `json:"artifact"`
 	Yanked      bool     `json:"yanked"`
 	YankReason  string   `json:"yank_reason,omitempty"`
+
+	// What the author of THIS release says (the manifest of the new version
+	// decides, docs/companion-apps.md).
+	Instructions []text        `json:"instructions,omitempty"`
+	Update       *updatePolicy `json:"update,omitempty"`
+	Companions   []companion   `json:"companions,omitempty"`
+	// Settings are carried whole: the dialog works with no second download
+	// (docs/app-settings.md). Tested is all the index keeps of the test records.
+	Settings       *settingsFile `json:"settings,omitempty"`
+	Tested         string        `json:"tested"`
+	TestedOn       string        `json:"tested_on,omitempty"`
+	QuickDeploy    bool          `json:"quick_deploy"`
+	RequiredInputs []string      `json:"required_inputs"`
 }
 
 type artifact struct {
@@ -177,7 +197,36 @@ func buildIndex(o buildOptions) (index, error) {
 		iv := indexVersion{
 			Version: verText, Channel: v.channel(), ReleasedAt: r.Published,
 			Regulus: cat.Regulus, Images: nonNil(mf.Images), Permissions: perms, Artifact: *art,
+			Instructions: cat.Instructions, Update: cat.effectiveUpdate(), Companions: cat.Companions,
 		}
+		var sf *settingsFile
+		if sraw, err := readOptionalFile(filepath.Join(dir, fmt.Sprintf("%s_%s_settings.yaml", id, verText))); err != nil {
+			return index{}, fmt.Errorf("%s: %v", r.Tag, err)
+		} else if sraw != nil {
+			parsed, err := parseSettings(sraw)
+			if err != nil {
+				return index{}, fmt.Errorf("%s: %v", r.Tag, err)
+			}
+			if p := checkSettingsAgainst(parsed, mf, mf.secretNames()); len(p) > 0 {
+				return index{}, fmt.Errorf("%s: %s", r.Tag, strings.Join(p, "; "))
+			}
+			sf = &parsed
+			iv.Settings = sf
+		}
+		var rf *recordFile
+		if rraw, err := readOptionalFile(filepath.Join(dir, fmt.Sprintf("%s_%s_test-record.yaml", id, verText))); err != nil {
+			return index{}, fmt.Errorf("%s: %v", r.Tag, err)
+		} else if rraw != nil {
+			parsed, err := parseRecords(rraw)
+			if err != nil {
+				return index{}, fmt.Errorf("%s: %v", r.Tag, err)
+			}
+			rf = &parsed
+		}
+		ts := summarize(rf, verText)
+		iv.Tested, iv.TestedOn = ts.Result, ts.Date
+		qd := quickDeployOf(sf)
+		iv.QuickDeploy, iv.RequiredInputs = qd.Possible, qd.RequiredInputs
 		if reason, ok := o.yanked[id+" "+verText]; ok {
 			iv.Yanked, iv.YankReason = true, reason
 			delete(o.yanked, id+" "+verText)
@@ -190,7 +239,9 @@ func buildIndex(o buildOptions) (index, error) {
 			info[id] = indexApp{
 				ID: id, Title: mf.X.Title, Description: mf.X.Description,
 				Category: cat.Category, Suggested: cat.Suggested, Upstream: cat.Upstream,
-				Homepage: fmt.Sprintf("https://github.com/%s/tree/main/apps/%s", o.repo, id),
+				Homepage:   fmt.Sprintf("https://github.com/%s/tree/main/apps/%s", o.repo, id),
+				Integrated: cat.Integrated, Sheet: cat.Sheet, Internet: cat.Internet,
+				Access: cat.Access, Requirements: cat.Requirements,
 			}
 		}
 	}

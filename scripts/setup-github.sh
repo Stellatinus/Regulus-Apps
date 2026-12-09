@@ -33,6 +33,7 @@ label store "The store: categories, filters, suggested apps" 5319e7
 label auto-update "Automatic updates of apps" 0e8a16
 label design "A design to agree before any code" fbca04
 label ntfy "The ntfy app" 1d76db
+label nginx-proxy-manager "The Nginx Proxy Manager app" 1d76db
 label octoprint "The OctoPrint app" 1d76db
 label klipper-stack "The Klipper stack app" 1d76db
 label test "A check on a real machine, done by the maintainer" c5def5
@@ -56,6 +57,7 @@ milestone "APP - Trilium Notes" "Everything about the Trilium Notes app: manifes
 milestone "APP - ntfy" "Everything about the ntfy app: manifest, tests, documentation."
 milestone "APP - OctoPrint" "Everything about the OctoPrint app: manifest, tests, documentation."
 milestone "APP - Klipper stack" "Everything about the Klipper stack app: manifest, tests, documentation."
+milestone "APP - Nginx Proxy Manager" "Everything about the Nginx Proxy Manager app: manifest, tests, documentation."
 
 # The issues that exist, in their milestones (the tools that opened them could not
 # set one). Add a line for a new issue, or set its milestone by hand: the first
@@ -80,3 +82,11 @@ assign 20 "M1 - Core: index, build and workflows"
 assign 21 "M1 - Core: index, build and workflows"
 assign 22 "APP - ntfy"
 assign 25 "M6 - Custom app"
+assign 32 "M1 - Core: index, build and workflows"
+assign 33 "M3 - Store: categories and suggested apps"
+assign 34 "APP - Nginx Proxy Manager"
+assign 35 "M1 - Core: index, build and workflows"
+assign 36 "M1 - Core: index, build and workflows"
+assign 37 "M1 - Core: index, build and workflows"
+assign 38 "M8 - Testing"
+assign 40 "APP - ntfy"

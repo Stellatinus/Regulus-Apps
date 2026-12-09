@@ -16,7 +16,6 @@ package main
 // so a key added here never makes Regulus refuse the manifest.
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -52,6 +51,9 @@ type xRegulus struct {
 	Description text     `yaml:"description"`
 	Icon        string   `yaml:"icon"`
 	Permissions []string `yaml:"permissions"`
+	// Secrets is read for its names only: a generated secret of settings.yaml
+	// must be declared here.
+	Secrets map[string]any `yaml:"secrets"`
 }
 
 // manifest is a parsed app.yaml: the Compose part is kept loosely (Compose is
@@ -64,22 +66,20 @@ type manifest struct {
 	raw      []byte
 }
 
-// catalog is catalog.yaml.
-type catalog struct {
-	// Regulus is the range of Regulus versions the app works with. It is here
-	// and not in x-regulus because the validator of Regulus (internal/apps)
-	// refuses an x-regulus key it does not know and has no such key.
-	Regulus   string `yaml:"regulus"`
-	Category  string `yaml:"category"`
-	Suggested bool   `yaml:"suggested"`
-	Upstream  string `yaml:"upstream"`
-}
-
 var digestRE = regexp.MustCompile(`@sha256:[0-9a-f]{64}$`)
 
 // idRE is the shape of an app id in yanked.txt. It is the one of Regulus
 // (ValidID in internal/apps); the validator decides for a manifest.
 var idRE = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{1,38}$`)
+
+// secretNames is the set of x-regulus.secrets declared by the manifest.
+func (m manifest) secretNames() map[string]bool {
+	out := map[string]bool{}
+	for k := range m.X.Secrets {
+		out[k] = true
+	}
+	return out
+}
 
 func parseManifest(r io.Reader) (manifest, error) {
 	data, err := io.ReadAll(io.LimitReader(r, maxManifest+1))
@@ -129,35 +129,6 @@ func parseManifest(r io.Reader) (manifest, error) {
 	return m, nil
 }
 
-func parseCatalog(data []byte) (catalog, error) {
-	var c catalog
-	dec := yaml.NewDecoder(bytes.NewReader(data))
-	dec.KnownFields(true)
-	if err := dec.Decode(&c); err != nil {
-		if errors.Is(err, io.EOF) {
-			return c, errors.New("catalog.yaml is empty")
-		}
-		return c, fmt.Errorf("catalog.yaml: %v", err)
-	}
-	if strings.TrimSpace(c.Regulus) == "" {
-		return c, errors.New("catalog.yaml: regulus must name the Regulus versions the app works with, such as \">=0.4.0\"")
-	}
-	if err := rangeOK(c.Regulus); err != nil {
-		return c, fmt.Errorf("catalog.yaml: regulus: %w", err)
-	}
-	ok := false
-	for _, k := range categories {
-		ok = ok || k == c.Category
-	}
-	if !ok {
-		return c, fmt.Errorf("catalog.yaml: category %q must be one of %s", c.Category, strings.Join(categories, ", "))
-	}
-	if !strings.HasPrefix(c.Upstream, "https://") {
-		return c, errors.New("catalog.yaml: upstream must be an https:// address (the project's own page)")
-	}
-	return c, nil
-}
-
 func checkRelative(p string) error {
 	switch {
 	case p == "":
@@ -198,8 +169,15 @@ func checkApp(dir, release string) []string {
 	}
 	if data, err := os.ReadFile(filepath.Join(dir, "catalog.yaml")); err != nil {
 		add("catalog.yaml is missing")
-	} else if _, err := parseCatalog(data); err != nil {
+	} else if c, err := parseCatalog(data); err != nil {
 		add("%v", err)
+	} else {
+		for _, p := range checkCatalogFiles(dir, c, m) {
+			add("%s", p)
+		}
+	}
+	for _, p := range checkExtraFiles(dir, m) {
+		add("%s", p)
 	}
 	for _, name := range []string{"README.md", "CHANGELOG.md", "decisions.md"} {
 		if st, err := os.Stat(filepath.Join(dir, name)); err != nil || !st.Mode().IsRegular() {

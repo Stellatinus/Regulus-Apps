@@ -1,7 +1,73 @@
-# What only the store needs; Regulus does not read this file.
+# What only the store needs; Regulus does not read this file. It is the app's
+# sheet: the store page of ntfy is drawn from it and from nothing else
+# (docs/app-sheet.md). Every text is in English and in Italian.
 # regulus: the first release with the apps (Stellatinus/Regulus#750) is not known
 # yet; the next beta after 0.7.0-beta.3 is a guess to be confirmed (decisions.md).
 regulus: ">=0.7.0-beta.4"
 category: tools
 suggested: true
 upstream: https://ntfy.sh
+
+sheet:
+  tagline:
+    en: Send push notifications to your phone with a plain HTTP request
+    it: Invia notifiche push al telefono con una semplice richiesta HTTP
+  description:
+    en: >-
+      ntfy is a small server for notifications. A script, a backup job or an
+      alert sends a message to a topic with curl, and every phone or computer
+      subscribed to that topic receives it. Running it yourself keeps your
+      notifications off a server you do not control. The server starts closed:
+      nobody can read or write a topic until you create a user.
+    it: >-
+      ntfy è un piccolo server per le notifiche. Uno script, un lavoro di
+      backup o un avviso invia un messaggio a un argomento con curl, e ogni
+      telefono o computer iscritto a quell'argomento lo riceve. Gestirlo in
+      proprio tiene le tue notifiche fuori da un server che non controlli. Il
+      server parte chiuso: nessuno può leggere o scrivere un argomento finché
+      non crei un utente.
+  license: Apache-2.0 OR GPL-2.0-only
+  links:
+    home: https://ntfy.sh
+    source: https://github.com/binwiederhier/ntfy
+    docs: https://docs.ntfy.sh
+    support: https://github.com/binwiederhier/ntfy/issues
+    changelog: https://github.com/binwiederhier/ntfy/releases
+  # No logo and no screenshots yet: they are addresses on the project's own site
+  # or repository, never copies, and the maintainer points at the ones to show
+  # (docs/app-sheet.md, "Screenshots").
+  screenshots: []
+
+internet:
+  runtime: optional
+  why:
+    en: It works inside the local network. The internet is needed only to reach phones that are away from home, and for instant delivery to iPhones, which goes through the project's relay.
+    it: Funziona nella rete locale. Internet serve solo per raggiungere i telefoni fuori casa e per la consegna immediata agli iPhone, che passa dal relay del progetto.
+
+access:
+  interfaces:
+    - kind: web
+      name: { en: Web app, it: App web }
+      provided_by: upstream
+      auth: user
+    - kind: rest-api
+      name: { en: Publish and subscribe over HTTP, it: Pubblicare e iscriversi via HTTP }
+      docs: https://docs.ntfy.sh/publish/
+      auth: token
+      provided_by: upstream
+    - kind: cli
+      name: { en: The ntfy command, it: Il comando ntfy }
+      docs: https://docs.ntfy.sh/subscribe/cli/
+      provided_by: upstream
+      note:
+        en: Inside the container, to create users and tokens (README, "The first user").
+        it: Dentro il container, per creare utenti e token (README, "The first user").
+    - kind: custom
+      name: { en: Notification channel of Regulus, it: Canale di notifica di Regulus }
+      provided_by: regulus
+      note:
+        en: Regulus can send its alerts to this server (Settings, Notifications). That is Regulus's own channel; the upstream project does not provide it.
+        it: Regulus può inviare i suoi avvisi a questo server (Impostazioni, Notifiche). È il canale di Regulus; il progetto originale non lo fornisce.
+
+requirements:
+  architectures: [amd64, arm64, armv7, armv6]

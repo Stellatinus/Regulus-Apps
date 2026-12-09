@@ -37,6 +37,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"strings"
 	"time"
@@ -108,7 +109,7 @@ func (s *httpSource) Fetch(ctx context.Context, rawURL string) ([]byte, error) {
 
 // sourceAddr is what an address says about where the file is.
 type sourceAddr struct {
-	Owner, Repo, Ref, Kind, Path string // Kind is "tag" or "commit"
+	Host, Owner, Repo, Ref, Kind, Path string // Kind is "tag" or "commit"; Host is where the project lives
 }
 
 var (
@@ -133,14 +134,52 @@ func parseSourceAddr(raw string) (sourceAddr, error) {
 		if len(seg) < 4 {
 			return a, errors.New("expected https://raw.githubusercontent.com/<owner>/<repo>/<tag or commit>/<path>")
 		}
-		a.Owner, a.Repo, seg = seg[0], seg[1], seg[2:]
+		a.Host, a.Owner, a.Repo, seg = "github.com", seg[0], seg[1], seg[2:]
 	case "github.com":
 		if len(seg) < 5 || seg[2] != "raw" {
 			return a, errors.New("expected https://github.com/<owner>/<repo>/raw/<tag or commit>/<path>")
 		}
-		a.Owner, a.Repo, seg = seg[0], seg[1], seg[3:]
+		a.Host, a.Owner, a.Repo, seg = "github.com", seg[0], seg[1], seg[3:]
+	case "codeberg.org":
+		// Forgejo says in the address what the ref is (raw/tag, raw/commit,
+		// raw/branch), so nothing is guessed: the strictest of the hosts.
+		if len(seg) < 6 || seg[2] != "raw" {
+			return a, errors.New("expected https://codeberg.org/<owner>/<repo>/raw/tag/<tag>/<path> or .../raw/commit/<commit>/<path>")
+		}
+		a.Host, a.Owner, a.Repo = "codeberg.org", seg[0], seg[1]
+		switch seg[3] {
+		case "tag":
+			if !refTagRE.MatchString(seg[4]) {
+				return a, fmt.Errorf("%q does not look like a version tag (v1.2.3, 1.2.3)", seg[4])
+			}
+			a.Kind = "tag"
+		case "commit":
+			if !commitRE.MatchString(seg[4]) {
+				return a, fmt.Errorf("%q is not a whole commit (40 hexadecimal digits)", seg[4])
+			}
+			a.Kind = "commit"
+		default:
+			return a, fmt.Errorf("raw/%s is a branch or another ref: use raw/tag/<tag> or raw/commit/<commit>", seg[3])
+		}
+		a.Ref, a.Path = seg[4], strings.Join(seg[5:], "/")
+		return checkPath(a, seg[5:])
+	case "gitlab.com":
+		// <group>/<subgroup>/<repo>/-/raw/<ref>/<path>: the "-" separates the
+		// project from the view. The ref is told from a branch as on GitHub.
+		dash := -1
+		for i, p := range seg {
+			if p == "-" {
+				dash = i
+				break
+			}
+		}
+		if dash < 2 || len(seg) < dash+4 || seg[dash+1] != "raw" {
+			return a, errors.New("expected https://gitlab.com/<group>/<repo>/-/raw/<tag or commit>/<path>")
+		}
+		a.Host, a.Owner, a.Repo = "gitlab.com", strings.Join(seg[:dash-1], "/"), seg[dash-1]
+		seg = seg[dash+2:]
 	default:
-		return a, fmt.Errorf("%s is not understood: the importer cannot tell a tag from a branch there; use raw.githubusercontent.com/<owner>/<repo>/<tag or commit>/<path>", u.Host)
+		return a, fmt.Errorf("%s is not understood: the importer reads github.com, codeberg.org and gitlab.com, where it can tell a tag from a branch; use raw.githubusercontent.com/<owner>/<repo>/<tag or commit>/<path>", u.Host)
 	}
 	if seg[0] == "refs" {
 		if len(seg) < 4 || seg[1] != "tags" {
@@ -152,10 +191,8 @@ func parseSourceAddr(raw string) (sourceAddr, error) {
 		return a, errors.New("the address names no file")
 	}
 	a.Ref, a.Path = seg[0], strings.Join(seg[1:], "/")
-	for _, p := range seg {
-		if p == ".." || p == "." || p == "" {
-			return a, errors.New("the path of the address is not clean")
-		}
+	if _, err := checkPath(a, seg); err != nil {
+		return a, err
 	}
 	switch {
 	case commitRE.MatchString(a.Ref):
@@ -168,6 +205,107 @@ func parseSourceAddr(raw string) (sourceAddr, error) {
 		return a, fmt.Errorf("%q looks like a branch name: use a tag (v1.2.3) or a commit (40 hexadecimal digits)", a.Ref)
 	}
 	return a, nil
+}
+
+// checkPath refuses a path that is not clean.
+func checkPath(a sourceAddr, seg []string) (sourceAddr, error) {
+	for _, p := range seg {
+		if p == ".." || p == "." || p == "" {
+			return a, errors.New("the path of the address is not clean")
+		}
+	}
+	return a, nil
+}
+
+// ---- a page that holds a Compose file ----
+
+// isMarkdown says the address is a documentation page, not a Compose file.
+func isMarkdown(p string) bool {
+	switch strings.ToLower(path.Ext(p)) {
+	case ".md", ".markdown", ".mdx":
+		return true
+	}
+	return false
+}
+
+// pageBlock is one fenced block of a page that looks like a Compose file.
+type pageBlock struct {
+	N          int    // 1-based, among the Compose blocks of the page
+	Start, End int    // first and last line of the block's content
+	Lang       string // the fence's info string
+	Body       []byte
+}
+
+// composeBlocks finds the fenced blocks of a Markdown page whose content is
+// YAML with a top-level services: key. Only ``` and ~~~ fences are read, and
+// only blocks with no language or yaml, yml or compose: a block is a candidate,
+// never run. Real pages hold several (a basic one and a variant), so a page is
+// imported only with the number of the block, or when exactly one fits.
+func composeBlocks(page []byte) []pageBlock {
+	var out []pageBlock
+	lines := strings.Split(string(page), "\n")
+	for i := 0; i < len(lines); i++ {
+		t := strings.TrimLeft(lines[i], " ")
+		if len(lines[i])-len(t) > 3 {
+			continue
+		}
+		var fence string
+		switch {
+		case strings.HasPrefix(t, "```"):
+			fence = strings.Repeat("`", len(t)-len(strings.TrimLeft(t, "`")))
+		case strings.HasPrefix(t, "~~~"):
+			fence = strings.Repeat("~", len(t)-len(strings.TrimLeft(t, "~")))
+		default:
+			continue
+		}
+		lang := strings.ToLower(strings.TrimSpace(strings.TrimLeft(t, fence[:1])))
+		if f := strings.Fields(lang); len(f) > 0 {
+			lang = f[0]
+		}
+		end := -1
+		for j := i + 1; j < len(lines); j++ {
+			if strings.HasPrefix(strings.TrimSpace(lines[j]), fence) && strings.Trim(strings.TrimSpace(lines[j]), fence[:1]) == "" {
+				end = j
+				break
+			}
+		}
+		if end < 0 {
+			break // an unclosed fence: the rest of the page is not read
+		}
+		body := strings.Join(lines[i+1:end], "\n")
+		start, stop := i+2, end // 1-based lines of the content
+		i = end
+		switch lang {
+		case "", "yaml", "yml", "compose", "docker-compose":
+		default:
+			continue
+		}
+		if !regexp.MustCompile(`(?m)^services:\s*$`).MatchString(body) {
+			continue
+		}
+		out = append(out, pageBlock{N: len(out) + 1, Start: start, End: stop, Lang: lang, Body: []byte(body + "\n")})
+	}
+	return out
+}
+
+// pickBlock chooses the block to import. n is 0 when the person gave none.
+func pickBlock(page []byte, n int) (pageBlock, error) {
+	blocks := composeBlocks(page)
+	switch {
+	case len(blocks) == 0:
+		return pageBlock{}, errors.New("the page has no fenced block with a Compose file (a block with a top-level services: key); put the file at a tag in a repository and give that address")
+	case n == 0 && len(blocks) == 1:
+		return blocks[0], nil
+	case n == 0:
+		var list []string
+		for _, b := range blocks {
+			list = append(list, fmt.Sprintf("block %d (lines %d-%d)", b.N, b.Start, b.End))
+		}
+		return pageBlock{}, fmt.Errorf("the page has %d Compose blocks: %s; choose one with -block N", len(blocks), strings.Join(list, ", "))
+	case n < 0 || n > len(blocks):
+		return pageBlock{}, fmt.Errorf("-block %d: the page has %d Compose blocks", n, len(blocks))
+	}
+	return blocks[n-1], nil
 }
 
 // omap is a YAML mapping that keeps the order of its keys: the draft follows

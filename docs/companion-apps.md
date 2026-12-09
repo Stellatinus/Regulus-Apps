@@ -1,6 +1,6 @@
 # Companion apps: updating parts that must stay in step (design)
 
-**Status: DRAFT for the maintainer (2026-12-08), Regulus-Apps#18. Nothing here is decided and nothing is built.** Each point below answers one of the six of the issue with a **proposal** that the maintainer changes. Where this page and Regulus disagree, Regulus wins and one of them is a bug.
+**Status (2026-12-09): the field is BUILT in `appctl` (Regulus-Apps#18): `companions` in `catalog.yaml` is validated, tested and carried by the index per version. The answers to the six questions of the issue are *proposed* (an agent wrote them; the maintainer changes them). Not built: the store display, the update dialog, the two notifications (Regulus), the skip in `app-auto-update` (Regulus-Automations). Nothing has run on a real hub.** Where this page and Regulus disagree, Regulus wins and one of them is a bug.
 
 ## The problem
 
@@ -55,21 +55,32 @@ On an update of this app **to a version whose `companions` entry says it affects
 
 `apps/trilium-notes/catalog.yaml` gets one entry, **desktop** (`link:` to the project's releases, `same-minor`, the note above), when that app is written (#5). A mobile client is another entry of kind `mobile`. If a desktop app is ever offered in the store (a container cannot be a desktop program, so unlikely), the entry becomes `app:`.
 
-## What would be built, after agreement
+## What is built, and what is not
 
-| Where | What |
-|---|---|
-| This repository | the `companions` field in `catalog.yaml`: `appctl` validation and its tests, the index field, this page moved from draft |
-| This repository | `apps/trilium-notes` with the first entry (#5) |
-| Regulus (store) | show companions on the app's page and in the install and update dialogs |
-| Regulus (update flow) | on an update, resolve the companions of the new version, name the nodes for a store-app partner, raise the two notifications (the sticky one is Regulus#756, which depends on the model of #690) |
-| Regulus-Automations | `app-auto-update` skips an app with companions unless added by hand |
+| Where | What | State |
+|---|---|---|
+| This repository | `companions` in `catalog.yaml`: validated by `appctl check` (`kind`, exactly one of `app` and `link`, an `app` that has a directory, an `https` link, `range` only with `compatible-range` and required by it, a note in English and Italian, at most ten, no repeats); carried by the index per version; with tests (`sheet_test.go`) | built |
+| This repository | the default `update.confirm: true` for an app with companions, computed by the index ([Regulus-Apps#30](decisions.md)) | built |
+| This repository | `apps/trilium-notes` with the first entry (#5) | not built: the app is not written |
+| Regulus (store) | show companions on the app's page and in the install and update dialogs | not built, Stellatinus/Regulus#906 for the data |
+| Regulus (update flow) | resolve the companions of the new version, name the nodes for a store-app partner, raise the two notifications (the sticky one is Regulus#756, which depends on the model of #690) | not built |
+| Regulus-Automations | `app-auto-update` skips an app whose `update.confirm` is true | not built |
 
-## Questions for the maintainer
+## What the code decided where the proposal was silent
 
-1. **`catalog.yaml` or the manifest?** The proposal puts it in `catalog.yaml` so that Regulus does not have to change to accept it. Is that right, given that the hub must read it at update time (it can: from the index)?
-2. **Are three `rule`s enough,** or should an author be able to say "this release breaks old partners" with a flag instead of changing `rule`? (A flag `breaks_older: true` per release would be simpler for an author and louder for an administrator.)
-3. **Should the notification name an outside partner's version** when the author gives one in `range`, as something to check ("needs 0.98 to 0.99"), even though Regulus cannot verify it?
-4. **Warn only, or warn and ask for a typed confirmation** when a partner *store app* on another node is known to be on an incompatible version?
-5. **Exclusion from automatic update:** "excluded by default, the administrator adds it by hand" as proposed, or "allowed, with the sticky notification"?
-6. **A name for it in the store:** "companions" is the issue's word. The dashboard text in English and Italian ("Used together with…") is Regulus' to write; is that wording right?
+- **`companions` and `update` are per version**, in `catalog.yaml`, so the manifest of the new release decides.
+- **The default confirm.** The index publishes `update: {confirm: true}` for a version with companions and no `update` of its own. An author who writes `update: {confirm: false}` explicitly **stands**: the proposal said "defaults to", not "cannot opt out". The administrator's choice stays Regulus' (Stellatinus/Regulus#845).
+- **A companion that is an app of this store must exist** as a directory next to the app (the check refuses `app: ghost`), and cannot be the app itself.
+- **At most ten**, none repeated (the same kind and the same target).
+- **`range` is text for people**, never parsed: Regulus cannot check a program outside it.
+
+## The six questions, with the answer taken (proposed, 2026-12-09)
+
+1. **`catalog.yaml` or the manifest?** `catalog.yaml`. The hub reads it from the index at update time, so Regulus needs no change to accept the manifest.
+2. **Are three `rule`s enough?** Yes for now; **no `breaks_older` flag**. The author changes `rule` for the release that breaks old partners and writes it back afterwards, which keeps one mechanism. Revisit if authors find it clumsy.
+3. **Should the notification name an outside partner's version?** Yes: the `range` and the author's `note` are shown as *something to check*, with the sentence that Regulus cannot verify it.
+4. **Warn only, or typed confirmation?** **Warn only.** A typed confirmation would suggest a safety the hub cannot give for a program it cannot see.
+5. **Automatic update:** **excluded by default** (`update.confirm: true` by default), and the sticky notification is raised after every update of such an app, also when an administrator added it to the automation by hand ([auto-update.md](auto-update.md)).
+6. **A name in the store:** keep *companions* in the data; the dashboard wording ("Used together with...") is Regulus' to write in both languages.
+
+**Still open:** what an administrator sees when two nodes run different minor versions of a store-app partner and the update dialog is opened on a third; and whether Trilium's mobile client is its own entry or a note.

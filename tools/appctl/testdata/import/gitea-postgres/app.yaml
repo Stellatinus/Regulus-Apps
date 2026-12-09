@@ -48,6 +48,8 @@ x-regulus:
       role: data
     postgres:
       role: data
+  permissions:
+    - network.lan
   secrets:
     gitea_database_passwd:
       generate: 32

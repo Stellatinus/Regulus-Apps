@@ -13,7 +13,9 @@ apps/
   README.md           the list of all apps, drafts included
   <id>/               one directory per app, named after its id
     app.yaml          the manifest: Compose + x-regulus (docs/apps.md in Regulus)
-    catalog.yaml      what only the store needs: category, suggested, upstream
+    catalog.yaml      the app's sheet, for the store only: category, suggested, upstream, and the optional description, links, needs and interfaces (docs/app-sheet.md)
+    settings.yaml     optional: every option the store can show as a form, with its default (docs/app-settings.md)
+    test-record.yaml  optional: what was tried and how it went; the index keeps the summary, it is not packaged
     README.md         what it is, what it asks for, how to try it
     CHANGELOG.md      one section per released version
     decisions.md      the decisions of this app's development
@@ -38,7 +40,7 @@ yanked.txt            versions that are yanked (hidden from installs, still list
 - **An image is always pinned by digest** (`name@sha256:…`), never by a tag alone: a tag can move, the manifest pins what was reviewed. `appctl check` refuses anything else. **A new version of an app is a new release**, even when only the digest changed (an image that changes under the same tag is how a compromise arrives).
 - **What a manifest may contain is decided by Regulus, not here.** CI builds Regulus and runs `regulus app check` on every app (and `appctl index -regulus` on every manifest of the signed index); `appctl` itself checks only what is store-only. **What a manifest can never ask for** (the validator of Regulus refuses the app as a whole): `privileged`, the host network, PID or IPC namespace, a capability other than `NET_BIND_SERVICE`, devices (a GPU is a declared resource), the runtime's socket, a host path (only `{{ volume.x }}` and `{{ resource.x }}`), a secret written as a value in an environment variable, a build.
 - **A yanked version stays downloadable.** Never delete a release or a tag.
-- **`catalog.yaml` is not part of the manifest Regulus reads.** It holds the category, whether the app is *suggested* and the upstream project's address, so a key added for the store never makes Regulus refuse a manifest.
+- **`catalog.yaml` is not part of the manifest Regulus reads.** It is the app's **sheet**: the category, whether the app is *suggested*, the upstream project's address and, optionally, everything the store page shows (`docs/app-sheet.md`), so a key added for the store never makes Regulus refuse a manifest. **Screenshots are addresses on the upstream project's site, never files in this repository.** `settings.yaml` and `test-record.yaml` are outside the manifest for the same reason.
 
 ## What the workflows do
 

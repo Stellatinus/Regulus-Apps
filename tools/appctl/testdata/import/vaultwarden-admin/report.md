@@ -1,6 +1,6 @@
 # Import of vaultwarden from https://raw.githubusercontent.com/dani-garcia/vaultwarden.wiki/eec835fad1e837517206eafacb6758a6125fd38c/Enabling-admin-page.md (eec835fad1e837517206eafacb6758a6125fd38c), 2026-12-08
 
-The file: commit eec835fad1e837517206eafacb6758a6125fd38c, SHA-256 572600ebe40c9556b1e1d6ad5e800a0302c3a750fc634a91e127b4cf5e1f0185, read at 2026-12-08T10:00:00Z.
+The page: commit eec835fad1e837517206eafacb6758a6125fd38c, SHA-256 f55fb53823abdb4c72520e437d09301445bb97a4258cac8ceebae27e098d67b6, read at 2026-12-08T10:00:00Z. The Compose file is block 1, lines 6-26 of the page.
 
 ## Images
 

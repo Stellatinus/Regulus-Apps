@@ -28,7 +28,9 @@ The upstream project reads `server.yml`, and every option of it is also an `NTFY
 | `NTFY_AUTH_FILE` | `/var/lib/ntfy/user.db` | turns on users and access rules |
 | `NTFY_AUTH_DEFAULT_ACCESS` | `deny-all` | nobody reads or writes a topic without a user |
 
-What is **not** set, because the app cannot ask the administrator for it yet (Regulus-Apps#17): the public address (`NTFY_BASE_URL`, needed for attachments, e-mail and the web app's links), attachments, a reverse proxy (`NTFY_BEHIND_PROXY`), and e-mail, Firebase and web push.
+What the administrator will be able to set from the store form once Regulus draws it (Regulus#746) is in [`settings.yaml`](settings.yaml): the public address (`NTFY_BASE_URL`), a reverse proxy (`NTFY_BEHIND_PROXY`) and sign-up (`NTFY_ENABLE_SIGNUP`). Their defaults are ntfy's own, so an installation that does not read the file behaves the same. The store page is drawn from [`catalog.yaml`](catalog.yaml) (the sheet: description, links, interfaces, what it needs).
+
+What is **not** set yet: the public address (`NTFY_BASE_URL`, needed for attachments, e-mail and the web app's links), attachments, a reverse proxy (`NTFY_BEHIND_PROXY`), and e-mail, Firebase and web push.
 
 ## The first user
 

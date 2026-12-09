@@ -74,7 +74,7 @@ jobs:
           jq -r '.[] | select(.draft | not) | .tag_name' releases.json | while IFS= read -r tag; do
             dir="assets/$(printf '%s' "$tag" | sed 's|/|__|g')"
             mkdir -p "$dir"
-            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.sha256' --pattern '*_app.yaml' --pattern '*_catalog.yaml' --dir "$dir"
+            gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern '*.sha256' --pattern '*_app.yaml' --pattern '*_catalog.yaml' --pattern '*_settings.yaml' --pattern '*_test-record.yaml' --dir "$dir"
           done
       - name: Write and check index.json
         run: |
