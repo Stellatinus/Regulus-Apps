@@ -1,5 +1,15 @@
 # Notes for AI coding agents
 
+## Principles come first
+
+[`docs/principles.md` in Regulus](https://github.com/Stellatinus/Regulus/blob/main/docs/principles.md) is binding on this repository too: it is the single source of truth for the whole Regulus ecosystem (Regulus, Regulus-Apps, Regulus-Automations, Regulus-Plugins). Read it before anything else.
+
+- Nothing here (an app, a workflow, a script, a decision) may contradict it. Cite the principles you apply by id (for example `ECO-3`) in the decision and the pull request.
+- If a task cannot be done without contradicting a principle, stop and ask the maintainer; do not work around it or add a local exception.
+- It is changed only in Regulus, and only with the maintainer's explicit approval (Stellatinus/Regulus#980). Never propose an edit of it from this repository.
+
+## This repository
+
 This repository holds **only apps** and what builds and releases them. The store (the client that reads an index and installs apps), the container manager, the app lifecycle and the manifest parser are in [Stellatinus/Regulus](https://github.com/Stellatinus/Regulus); do not add them here.
 
 Read before starting, in Regulus: `AGENTS.md`, `CONTRIBUTING.md`, **`docs/apps.md`** (the design this repository follows), `docs/managers-and-apps.md` ("Containers", which says what an app can never ask for) and `docs/ui-and-apps-direction.md`. Then this repository's `README.md`.
