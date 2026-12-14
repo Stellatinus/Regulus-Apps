@@ -105,7 +105,7 @@ func (v version) compare(o version) int {
 }
 
 // channel is the channel a version belongs to, with the rule of Regulus
-// (docs/decisions.md, "Releases and channels"): no pre-release is stable;
+// (https://github.com/Stellatinus/Regulus/blob/main/docs/decisions/project/releases/2026-11-28-releases-channels.md, "Releases and channels"): no pre-release is stable;
 // beta and rc are beta; anything else is alpha, so an unknown kind never
 // reaches a more cautious channel.
 func (v version) channel() string {
