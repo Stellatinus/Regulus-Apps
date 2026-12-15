@@ -1,0 +1,39 @@
+# Trilium Notes (TriliumNext): a hierarchical note-taking app with a web interface.
+# Written by hand from the image's own configuration (read from the registry on
+# 2026-12-15: exposed port 8080, health check, labels). The image is the
+# multi-architecture index of the tag v0.108.1, read from Docker Hub on
+# 2026-12-15. The data directory and the user mapping are NOT read from the image
+# and were never run: see decisions.md, "Open".
+name: trilium-notes
+services:
+  trilium:
+    image: triliumnext/trilium@sha256:a023f1a6ffec527b0c4bff509f2f9a910aabeed7ec9be7858067646b99487bce
+    # The image starts as root and drops to its own user; Regulus gives the app
+    # its own user and owns the volume with it (same as ntfy). Not verified that
+    # the entrypoint accepts being started this way (decisions.md).
+    user: "{{ app.uid }}:{{ app.gid }}"
+    environment:
+      # Where the notes database, the documents and Trilium's own backups live.
+      TRILIUM_DATA_DIR: /data
+    ports:
+      - "8080:8080"
+    volumes:
+      - "{{ volume.data }}:/data"
+    # No healthcheck here: the image carries its own (docker_healthcheck.cjs).
+    restart: unless-stopped
+    init: true
+
+x-regulus:
+  id: trilium-notes
+  version: 0.1.0-alpha.1
+  title: { en: Trilium Notes, it: Trilium Notes }
+  description:
+    en: A hierarchical note-taking app that you host yourself, with a web interface (the TriliumNext project).
+    it: Un'app per appunti gerarchici che ospiti tu, con interfaccia web (il progetto TriliumNext).
+  volumes:
+    data: { role: data }
+  permissions: [network.lan]
+  # Not accepted by the validator of Regulus yet, so kept out of the manifest
+  # (AGENTS.md): the same would be
+  #   publish: { host: trilium, port: 8080, path: / }
+  #   backup: { consistency: stop }    # the notes are a SQLite database

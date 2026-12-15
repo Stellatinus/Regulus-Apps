@@ -1,0 +1,42 @@
+# The sheet of Trilium Notes (docs/app-sheet.md). Every text is in English and Italian.
+regulus: ">=0.7.0-beta.4"
+category: productivity
+suggested: false
+upstream: https://github.com/TriliumNext/Trilium
+
+sheet:
+  tagline:
+    en: A hierarchical note-taking app you host yourself
+    it: Un'app per appunti gerarchici che ospiti tu
+  description:
+    en: >-
+      Trilium Notes keeps notes in a tree, with rich text, code, images and
+      links between notes, in a web interface. Running it yourself keeps your
+      notes on a machine you control. The first person to open the page sets
+      the password, so open it yourself before anyone else can reach it.
+    it: >-
+      Trilium Notes conserva gli appunti in un albero, con testo formattato,
+      codice, immagini e collegamenti tra le note, in un'interfaccia web.
+      Gestirlo in proprio tiene i tuoi appunti su una macchina che controlli.
+      La prima persona che apre la pagina imposta la password: aprila tu per
+      primo, prima che qualcun altro possa raggiungerla.
+  license: AGPL-3.0
+  links:
+    home: https://github.com/TriliumNext/Trilium
+    source: https://github.com/TriliumNext/Trilium
+    support: https://github.com/TriliumNext/Trilium/issues
+    changelog: https://github.com/TriliumNext/Trilium/releases
+  screenshots: []
+
+internet:
+  runtime: none
+
+access:
+  interfaces:
+    - kind: web
+      name: { en: Web app, it: App web }
+      provided_by: upstream
+      auth: user
+
+requirements:
+  architectures: [amd64, arm64, armv7]
