@@ -392,6 +392,9 @@ var ntfyDifferences = []struct {
 	{".services.ntfy.healthcheck.test", "health check"},
 	{".x-regulus.volumes", "`x-regulus.volumes`"},
 	{".x-regulus.description", "description"},
+	{".x-regulus.publish", "`publish`"},
+	{".x-regulus.limits", "`limits`"},
+	{".x-regulus.backup", "`backup`"},
 }
 
 func TestImportNtfyComparedWithTheHandWrittenManifest(t *testing.T) {

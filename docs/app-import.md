@@ -116,7 +116,7 @@ The upstream example is "docker-compose with non-root user and healthchecks enab
 | `restart: unless-stopped`, `init: true` | yes | kept | kept | same |
 | `permissions` | not in the file | `[network.lan]` (a port is published on every address), with a question to confirm | `[network.lan]` | **same result since #27**; before it the importer wrote none |
 | title, `description` | the repository's | the id and a `TODO` sentence in `en` and `it` | real text in both | the importer reads no description and never invents Italian (Q2) |
-| `publish`, `limits`, `backup` | not in the file | not present (a comment for limits, if the file has them) | in a comment | Regulus refuses the three today (Regulus#760) |
+| `publish`, `limits`, `backup` | not in the file | not present (a comment for limits, if the file has them) | declared in `x-regulus` | the importer cannot guess the reverse proxy host, resource limits or SQLite backup consistency; Regulus#760 added support for all three |
 | `catalog.yaml` | the repository's page | `regulus: TODO`, `category: TODO`, `suggested: false`, `upstream: https://github.com/binwiederhier/ntfy` | `>=0.7.0-beta.4`, `tools`, `suggested: true`, `upstream: https://ntfy.sh` | a person chooses the range, the category and whether it is suggested; the importer knows only the repository's address, not the project's own page |
 
 What the table says about the importer: it gets the **shape** right (an image, a command, a user, a port, a health check, the volumes it can see) and cannot decide **what the program needs to be safe and useful** (the closed default, the one data volume, the port, the time zone). Those are the questions, and a person's review. That is the intended division, and the reason an import is a draft.
