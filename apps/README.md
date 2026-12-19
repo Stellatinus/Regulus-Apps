@@ -10,6 +10,7 @@ The apps with a directory are ntfy and Trilium Notes (drafts). The others are pl
 |---|---|---|---|
 | [adguard-home](adguard-home/README.md) | Network-wide ads and trackers blocking DNS server | draft `0.1.0-alpha.1`, not tried on a real Docker | `adguard-home` |
 | [ntfy](ntfy/README.md) | Push notifications to a phone with plain HTTP requests; the server | draft `0.1.0-alpha.1`, not tried on a real Docker | `ntfy` |
+| [radarr](radarr/README.md) | Movie collection manager for Usenet and BitTorrent | draft `0.1.0-alpha.1`, not tried on a real Docker | `radarr` |
 | [sonarr](sonarr/README.md) | TV series collection manager for Usenet and BitTorrent | draft `0.1.0-alpha.1`, not tried on a real Docker | `sonarr` |
 | [trilium-notes](trilium-notes/README.md) | A hierarchical note-taking app (TriliumNext); the server | draft `0.1.0-alpha.1`, not tried on a real Docker | `trilium-notes` |
 
