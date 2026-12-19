@@ -1,0 +1,43 @@
+# The sheet of Pi-hole (docs/app-sheet.md). Every text is in English and Italian.
+regulus: ">=0.7.0-beta.4"
+category: network
+suggested: false
+upstream: https://pi-hole.net
+
+sheet:
+  tagline:
+    en: Network-wide ad blocking via DNS sinkhole
+    it: Blocco delle pubblicità a livello di rete tramite sinkhole DNS
+  description:
+    en: >-
+      Pi-hole is a Linux network-level advertisement and internet tracker
+      blocking application which acts as a DNS sinkhole. Regulus generates
+      the web admin password at install time.
+    it: >-
+      Pi-hole è un'applicazione per il blocco di pubblicità e tracker a livello
+      di rete che funge da sinkhole DNS. Regulus genera la password del
+      pannello web al momento dell'installazione.
+  license: EUPL-1.2
+  links:
+    home: https://pi-hole.net
+    source: https://github.com/pi-hole/pi-hole
+    docs: https://docs.pi-hole.net
+    support: https://github.com/pi-hole/docker-pi-hole/issues
+    changelog: https://github.com/pi-hole/docker-pi-hole/releases
+  screenshots: []
+
+internet:
+  runtime: required
+  why:
+    en: Needs internet access to forward DNS queries to upstream resolvers and update gravity blocklists.
+    it: Richiede accesso a internet per inoltrare le query DNS ai resolver a monte e aggiornare le liste di blocco.
+
+access:
+  interfaces:
+    - kind: web
+      name: { en: Web admin, it: Pannello web }
+      provided_by: upstream
+      auth: user
+
+requirements:
+  architectures: [amd64, arm64, armv7, armv6, "386", riscv64]
