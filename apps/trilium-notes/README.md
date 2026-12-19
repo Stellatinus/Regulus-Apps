@@ -27,4 +27,4 @@ The web interface over plain HTTP on the local network. Sync with the desktop an
 
 ## Backup
 
-The notes are a SQLite database, so the safe backup is with the app stopped (`backup: stop`, kept as a comment in `app.yaml` until Regulus accepts the key). Trilium also writes its own backups inside the data directory, and they are copied with it.
+The notes are a SQLite database, so the safe backup is with the app stopped (`backup: { consistency: stop }` in `app.yaml`). Trilium also writes its own backups inside the data directory, and they are copied with it.
