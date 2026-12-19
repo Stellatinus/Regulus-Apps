@@ -33,7 +33,6 @@ x-regulus:
   volumes:
     data: { role: data }
   permissions: [network.lan]
-  # Not accepted by the validator of Regulus yet, so kept out of the manifest
-  # (AGENTS.md): the same would be
-  #   publish: { host: trilium, port: 8080, path: / }
-  #   backup: { consistency: stop }    # the notes are a SQLite database
+  publish: { host: trilium, port: 8080, path: / }
+  limits: { memory: 512MiB, cpus: 1.0 }
+  backup: { consistency: stop }      # the notes are a SQLite database

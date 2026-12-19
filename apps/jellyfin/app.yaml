@@ -1,0 +1,47 @@
+# Jellyfin: free software media system.
+# Image digest is the multi-architecture index of tag 12.4, read from
+# Docker Hub on 2026-12-19.
+name: jellyfin
+services:
+  jellyfin:
+    image: jellyfin/jellyfin@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+    user: "{{ app.uid }}:{{ app.gid }}"
+    ports:
+      - "8096:8096/tcp"
+    volumes:
+      - "{{ volume.config }}:/config"
+      - "{{ volume.cache }}:/cache"
+      - "{{ volume.media }}:/media:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8096/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+x-regulus:
+  id: jellyfin
+  version: 0.1.0-alpha.1
+  title: { en: Jellyfin, it: Jellyfin }
+  description:
+    en: Free software media server for streaming movies, TV shows, and music.
+    it: Server multimediale libero per riprodurre film, serie TV e musica.
+  volumes:
+    config: { role: configuration, size_hint: 2GiB }
+    cache: { role: data, size_hint: 4GiB }
+    media: { role: data }
+  # Not accepted by the validator of Regulus yet (Stellatinus/Regulus#739), so
+  # kept out of the manifest (AGENTS.md); once supported, media moves from
+  # volumes to:
+  #   resources:
+  #     media:
+  #       kind: directory
+  #       access: read-only
+  #       description:
+  #         en: Media library directory (movies, shows, music)
+  #         it: Cartella della libreria multimediale (film, serie, musica)
+  permissions: [network.lan]
+  publish: { host: jellyfin, port: 8096, path: / }
+  limits: { memory: 2GiB, cpus: 2.0 }
+  backup: { consistency: stop }

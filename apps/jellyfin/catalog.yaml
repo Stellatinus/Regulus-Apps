@@ -1,0 +1,46 @@
+# The sheet of Jellyfin (docs/app-sheet.md). Every text is in English and Italian.
+regulus: ">=0.7.0-beta.4"
+category: media
+suggested: false
+upstream: https://jellyfin.org
+
+sheet:
+  tagline:
+    en: Free software media system for movies, shows, and music
+    it: Sistema multimediale libero per film, serie TV e musica
+  description:
+    en: >-
+      Jellyfin is a free software media system that lets you collect, manage,
+      and stream your movies, TV shows, music, and photos to any device on
+      your network. The first visitor to open the web interface completes the
+      initial setup and creates the administrator account.
+    it: >-
+      Jellyfin è un sistema multimediale libero che consente di raccogliere,
+      gestire e riprodurre in streaming film, serie TV, musica e foto su
+      qualsiasi dispositivo della rete. Il primo visitatore che apre
+      l'interfaccia web completa la configurazione iniziale e crea l'account
+      amministratore.
+  license: GPL-2.0-only
+  links:
+    home: https://jellyfin.org
+    source: https://github.com/jellyfin/jellyfin
+    docs: https://jellyfin.org/docs/
+    support: https://github.com/jellyfin/jellyfin/issues
+    changelog: https://github.com/jellyfin/jellyfin/releases
+  screenshots: []
+
+internet:
+  runtime: optional
+  why:
+    en: Works completely offline on the local network; internet is only needed to fetch metadata and posters.
+    it: Funziona completamente offline sulla rete locale; internet serve solo per scaricare metadati e locandine.
+
+access:
+  interfaces:
+    - kind: web
+      name: { en: Web player & admin, it: Lettore web e pannello }
+      provided_by: upstream
+      auth: user
+
+requirements:
+  architectures: [amd64, arm64]

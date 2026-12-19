@@ -42,8 +42,6 @@ x-regulus:
   volumes:
     data: { role: data }
   permissions: [network.lan]
-  # Not accepted by the validator of Regulus yet, so kept out of the manifest
-  # (AGENTS.md; Stellatinus/Regulus#TBD): the same three would be
-  #   publish: { host: ntfy, port: 2586, path: / }
-  #   limits: { memory: 256MiB, cpus: 1.0 }
-  #   backup: { consistency: stop }    # user.db and cache.db are SQLite
+  publish: { host: ntfy, port: 2586, path: / }
+  limits: { memory: 256MiB, cpus: 1.0 }
+  backup: { consistency: stop }      # user.db and cache.db are SQLite

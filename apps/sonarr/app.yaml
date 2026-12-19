@@ -1,0 +1,46 @@
+# Sonarr: PVR for Usenet and BitTorrent TV series.
+# Image digest is the multi-architecture index of tag 4.0.20.3014-ls10, read
+# from ghcr.io/linuxserver/sonarr (lscr.io) on 2026-12-19.
+name: sonarr
+services:
+  sonarr:
+    image: lscr.io/linuxserver/sonarr@sha256:cc6192b35a9e29b784f7ea5f5d0aed048efbecc31289283c502814c51cb56ec7
+    environment:
+      PUID: "{{ app.uid }}"
+      PGID: "{{ app.gid }}"
+      TZ: UTC
+    ports:
+      - "8989:8989/tcp"
+    volumes:
+      - "{{ volume.config }}:/config"
+      - "{{ volume.tv }}:/tv"
+      - "{{ volume.downloads }}:/downloads"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8989/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+x-regulus:
+  id: sonarr
+  version: 0.1.0-alpha.1
+  title: { en: Sonarr, it: Sonarr }
+  description:
+    en: TV series collection manager for Usenet and BitTorrent users.
+    it: Gestore della raccolta di serie TV per utenti Usenet e BitTorrent.
+  volumes:
+    config: { role: configuration, size_hint: 1GiB }
+    tv: { role: data }
+    downloads: { role: data }
+  # Not accepted by the validator of Regulus yet (Stellatinus/Regulus#739), so
+  # kept out of the manifest (AGENTS.md); once supported, tv and downloads move
+  # from volumes to:
+  #   resources:
+  #     tv: { kind: directory, access: read-write, description: { en: Where TV series are stored, it: Dove sono salvate le serie TV } }
+  #     downloads: { kind: directory, access: read-write, description: { en: Shared downloads directory, it: Cartella condivisa dei download } }
+  permissions: [network.lan]
+  publish: { host: sonarr, port: 8989, path: / }
+  limits: { memory: 1GiB, cpus: 1.0 }
+  backup: { consistency: stop }
