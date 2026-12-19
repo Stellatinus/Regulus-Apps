@@ -9,6 +9,7 @@ The apps with a directory are ntfy and Trilium Notes (drafts). The others are pl
 | App | What it is | State | Label |
 |---|---|---|---|
 | [ntfy](ntfy/README.md) | Push notifications to a phone with plain HTTP requests; the server | draft `0.1.0-alpha.1`, not tried on a real Docker | `ntfy` |
+| [sonarr](sonarr/README.md) | TV series collection manager for Usenet and BitTorrent | draft `0.1.0-alpha.1`, not tried on a real Docker | `sonarr` |
 | [trilium-notes](trilium-notes/README.md) | A hierarchical note-taking app (TriliumNext); the server | draft `0.1.0-alpha.1`, not tried on a real Docker | `trilium-notes` |
 
 To add an app: create `apps/<id>/` with `app.yaml`, `catalog.yaml`, `README.md`, `CHANGELOG.md` and `decisions.md`, add its row here, and create its label and milestone (`scripts/setup-github.sh`).
