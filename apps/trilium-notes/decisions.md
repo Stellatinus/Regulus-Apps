@@ -11,6 +11,6 @@ Read from the image's configuration: exposed port `8080/tcp`; entrypoint `docker
 ## Open
 - **Data directory and user:** the manifest sets `TRILIUM_DATA_DIR=/data` and `user: {{ app.uid }}:{{ app.gid }}`. Both come from the project's documentation as remembered, **not read in this session**, and the image starts as root and drops to `node` with `su-exec`, so starting it as another user may fail. The `[Test]` issue decides; if it fails, the alternative is to keep root-then-drop and own the volume for uid 1000, which is a question for Regulus (#288).
 - **Trademark/licence:** AGPL-3.0 software; Regulus lists and describes it and ships no copy. No logo or screenshot is used (the maintainer points at the ones to show, `docs/app-sheet.md`).
-- **`publish` and `backup`:** the validator of Regulus refuses them today; they are in a comment of `app.yaml` with the values meant.
+- **`publish`, `limits`, and `backup`:** originally kept in a comment until Regulus#760; now declared in `app.yaml` (`publish: { host: trilium, port: 8080, path: / }`, `limits: { memory: 512MiB, cpus: 1.0 }`, `backup: { consistency: stop }`). Principles applied: `ECO-3`, `ECO-4`.
 - **Sync clients over HTTPS** need the reverse proxy manager (Regulus#296).
 - **Italian texts** were written by an agent and need a native review.

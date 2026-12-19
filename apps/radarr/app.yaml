@@ -1,0 +1,46 @@
+# Radarr: movie collection manager for Usenet and BitTorrent users.
+# Image digest is the multi-architecture index of tag 7.0.3.10918-ls331, read
+# from ghcr.io/linuxserver/radarr (lscr.io) on 2026-12-19.
+name: radarr
+services:
+  radarr:
+    image: lscr.io/linuxserver/radarr@sha256:07d984c203ea7f124d7382cf8155b3a84737f2d7877447259c9d20b69702d994
+    environment:
+      PUID: "{{ app.uid }}"
+      PGID: "{{ app.gid }}"
+      TZ: UTC
+    ports:
+      - "7878:7878/tcp"
+    volumes:
+      - "{{ volume.config }}:/config"
+      - "{{ volume.movies }}:/movies"
+      - "{{ volume.downloads }}:/downloads"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:7878/ping || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+x-regulus:
+  id: radarr
+  version: 0.1.0-alpha.1
+  title: { en: Radarr, it: Radarr }
+  description:
+    en: Movie collection manager for Usenet and BitTorrent users.
+    it: Gestore della raccolta di film per utenti Usenet e BitTorrent.
+  volumes:
+    config: { role: configuration, size_hint: 1GiB }
+    movies: { role: data }
+    downloads: { role: data }
+  # Not accepted by the validator of Regulus yet (Stellatinus/Regulus#739), so
+  # kept out of the manifest (AGENTS.md); once supported, movies and downloads
+  # move from volumes to:
+  #   resources:
+  #     movies: { kind: directory, access: read-write, description: { en: Where movies are stored, it: Dove sono salvati i film } }
+  #     downloads: { kind: directory, access: read-write, description: { en: Shared downloads directory, it: Cartella condivisa dei download } }
+  permissions: [network.lan]
+  publish: { host: radarr, port: 7878, path: / }
+  limits: { memory: 1GiB, cpus: 1.0 }
+  backup: { consistency: stop }
