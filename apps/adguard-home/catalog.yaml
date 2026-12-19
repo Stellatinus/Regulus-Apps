@@ -1,0 +1,43 @@
+# The sheet of AdGuard Home (docs/app-sheet.md). Every text is in English and Italian.
+regulus: ">=0.7.0-beta.4"
+category: network
+suggested: false
+upstream: https://adguard.com/en/adguard-home/overview.html
+
+sheet:
+  tagline:
+    en: Network-wide ads and trackers blocking DNS server
+    it: Server DNS per bloccare pubblicità e tracker su tutta la rete
+  description:
+    en: >-
+      AdGuard Home is a network-wide DNS server for blocking ads and tracking.
+      Once installed, open the setup wizard on port 3000 to create the
+      administrator account and configure your DNS listeners.
+    it: >-
+      AdGuard Home è un server DNS per bloccare pubblicità e tracciamento su
+      tutta la rete. Dopo l'installazione, apri la procedura guidata sulla
+      porta 3000 per creare l'account amministratore e configurare il server DNS.
+  license: GPL-3.0-only
+  links:
+    home: https://adguard.com/en/adguard-home/overview.html
+    source: https://github.com/AdguardTeam/AdGuardHome
+    docs: https://github.com/AdguardTeam/AdGuardHome/wiki
+    support: https://github.com/AdguardTeam/AdGuardHome/issues
+    changelog: https://github.com/AdguardTeam/AdGuardHome/releases
+  screenshots: []
+
+internet:
+  runtime: required
+  why:
+    en: Needs internet access to forward DNS queries to upstream resolvers and fetch blocklists.
+    it: Richiede accesso a internet per inoltrare le query DNS ai resolver a monte e aggiornare le liste di blocco.
+
+access:
+  interfaces:
+    - kind: web
+      name: { en: Web admin & setup, it: Pannello web e configurazione }
+      provided_by: upstream
+      auth: user
+
+requirements:
+  architectures: [amd64, arm64, armv7, armv6, "386", ppc64le]

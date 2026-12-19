@@ -1,0 +1,45 @@
+# The sheet of Sonarr (docs/app-sheet.md). Every text is in English and Italian.
+regulus: ">=0.7.0-beta.4"
+category: media
+suggested: false
+upstream: https://sonarr.tv
+
+sheet:
+  tagline:
+    en: TV series collection manager for Usenet and BitTorrent
+    it: Gestore della raccolta di serie TV per Usenet e BitTorrent
+  description:
+    en: >-
+      Sonarr monitors multiple RSS feeds for new episodes of your favorite
+      shows and grabs, sorts, and renames them automatically. Open the web
+      interface after installation to set up authentication and connect your
+      indexers and download clients.
+    it: >-
+      Sonarr monitora più feed RSS per nuovi episodi delle tue serie preferite
+      e li scarica, ordina e rinomina automaticamente. Apri l'interfaccia web
+      dopo l'installazione per configurare l'autenticazione e collegare
+      indicizzatori e client di download.
+  license: GPL-3.0-only
+  links:
+    home: https://sonarr.tv
+    source: https://github.com/Sonarr/Sonarr
+    docs: https://wiki.servarr.com/sonarr
+    support: https://github.com/Sonarr/Sonarr/issues
+    changelog: https://github.com/Sonarr/Sonarr/releases
+  screenshots: []
+
+internet:
+  runtime: required
+  why:
+    en: Needs internet access to query indexers, TV metadata services, and release feeds.
+    it: Richiede accesso a internet per interrogare indicizzatori, servizi di metadati TV e feed delle uscite.
+
+access:
+  interfaces:
+    - kind: web
+      name: { en: Web UI, it: Interfaccia web }
+      provided_by: upstream
+      auth: user
+
+requirements:
+  architectures: [amd64, arm64]
