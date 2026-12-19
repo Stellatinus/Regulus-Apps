@@ -1,0 +1,35 @@
+# Pi-hole: network-wide DNS sinkhole and ad blocker.
+# Image digest is the multi-architecture index of tag 2026.11.0, read from
+# Docker Hub on 2026-12-19.
+name: pi-hole
+services:
+  pihole:
+    image: pihole/pihole@sha256:66c798d79a95c2691f280329c3611dba1746117c61c9f331907ca35a06a52778
+    cap_add:
+      - NET_BIND_SERVICE
+    environment:
+      TZ: UTC
+      FTLCONF_webserver_api_password: "{{ secret.web_password }}"
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "80:80/tcp"
+    volumes:
+      - "{{ volume.etc_pihole }}:/etc/pihole"
+    restart: unless-stopped
+
+x-regulus:
+  id: pi-hole
+  version: 0.1.0-alpha.1
+  title: { en: Pi-hole, it: Pi-hole }
+  description:
+    en: Network-wide DNS sinkhole that blocks advertisements and internet trackers.
+    it: Sinkhole DNS di rete per bloccare pubblicità e tracker su tutti i dispositivi.
+  volumes:
+    etc_pihole: { role: configuration, size_hint: 128MiB }
+  secrets:
+    web_password: { generate: 24 }
+  permissions: [network.lan]
+  publish: { host: pi-hole, port: 80, path: /admin }
+  limits: { memory: 512MiB, cpus: 1.0 }
+  backup: { consistency: stop }
