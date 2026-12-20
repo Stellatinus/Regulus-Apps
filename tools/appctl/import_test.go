@@ -477,3 +477,88 @@ func ntfyComparedSection(t *testing.T) string {
 	}
 	return rest
 }
+
+func TestImportDraftSettings(t *testing.T) {
+	compose := `services:
+  app:
+    image: binwiederhier/ntfy:v2.38.3
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      - APP_PORT_COPY=${APP_PORT:-8080}
+      - PUBLIC_URL=${PUBLIC_URL}
+      - BARE_OPT
+      - CUSTOM_AUTH=${AUTH_API_KEY:-never_copy_me}
+`
+	rawURL := "https://raw.githubusercontent.com/binwiederhier/ntfy/v2.38.3/compose.yaml"
+	composeFile := filepath.Join(t.TempDir(), "compose.yaml")
+	if err := os.WriteFile(composeFile, []byte(compose), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	env, _, _ := testEnv(t, rawURL, composeFile)
+	apps := t.TempDir()
+	var out, errb bytes.Buffer
+	if code := runImport([]string{"-o", apps, "-id", "demo", rawURL}, &out, &errb, env); code != 0 {
+		t.Fatalf("exit %d: %s\n%s", code, errb.String(), out.String())
+	}
+	md := out.String()
+	if !strings.Contains(md, "settings.yaml") {
+		t.Errorf("report does not list settings.yaml:\n%s", md)
+	}
+	raw := readDraft(t, apps, "demo", "settings.yaml")
+	if strings.Contains(raw, "never_copy_me") {
+		t.Fatalf("secret default was copied into settings.yaml:\n%s", raw)
+	}
+	var f settingsFile
+	if err := yaml.Unmarshal([]byte(raw), &f); err != nil {
+		t.Fatalf("yaml.Unmarshal: %v\n%s", err, raw)
+	}
+	if _, err := parseSettings([]byte(raw)); err == nil || !strings.Contains(err.Error(), "TODO") {
+		t.Fatalf("expected parseSettings to fail on TODO, got: %v", err)
+	}
+	if f.Format != 1 {
+		t.Errorf("format = %d, want 1", f.Format)
+	}
+	byID := map[string]setting{}
+	for _, s := range f.Settings {
+		byID[s.ID] = s
+	}
+	// 1. A variable with a default (used twice: ports + environment -> deduplicated to 1)
+	if len(f.Settings) != 4 {
+		t.Fatalf("got %d settings (%v), want 4", len(f.Settings), f.Settings)
+	}
+	port, ok := byID["app_port"]
+	if !ok || port.Type != "string" || port.Default != "8080" || port.Level != "basic" || port.Target.Env == nil || port.Target.Env.Name != "APP_PORT" || port.Target.Env.Service != "app" {
+		t.Errorf("app_port = %+v", port)
+	}
+	if !strings.HasPrefix(port.Label.EN, "TODO") || !strings.HasPrefix(port.Label.IT, "TODO") || !strings.HasPrefix(port.Help.EN, "TODO") || !strings.HasPrefix(port.Help.IT, "TODO") {
+		t.Errorf("app_port labels/help should be TODO: %+v", port)
+	}
+	// 2. No default (${PUBLIC_URL} and bare BARE_OPT)
+	pub, ok := byID["public_url"]
+	if !ok || pub.Type != "string" || pub.Default != nil || !pub.Required {
+		t.Errorf("public_url = %+v", pub)
+	}
+	bare, ok := byID["bare_opt"]
+	if !ok || bare.Type != "string" || bare.Default != nil || !bare.Required {
+		t.Errorf("bare_opt = %+v", bare)
+	}
+	// 3. A secret (${AUTH_API_KEY:-never_copy_me}) -> type: secret, no default
+	sec, ok := byID["auth_api_key"]
+	if !ok || sec.Type != "secret" || sec.Secret != "typed" || sec.Default != nil || !sec.Required {
+		t.Errorf("auth_api_key = %+v", sec)
+	}
+	// 4. appctl check fails until TODOs are filled
+	problems := checkApp(filepath.Join(apps, "demo"), "")
+	hasTODO := false
+	for _, p := range problems {
+		if strings.Contains(p, "TODO") && strings.Contains(p, "settings.yaml") {
+			hasTODO = true
+			break
+		}
+	}
+	if !hasTODO {
+		t.Errorf("expected appctl check to report TODO in settings.yaml, got: %v", problems)
+	}
+}
+

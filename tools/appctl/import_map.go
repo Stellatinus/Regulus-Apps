@@ -79,7 +79,17 @@ type mapper struct {
 	comments    map[string][]string // a service → comments for the draft
 	published   bool                // some port is published
 	lan         bool                // some port is published on every address, so on the LAN
-	limitsAsked map[string]bool     // a service whose limits were asked
+	limitsAsked  map[string]bool     // a service whose limits were asked
+	candidates   []settingCandidate
+	candidateIdx map[string]int // variable name → index in candidates
+}
+
+type settingCandidate struct {
+	svc        string
+	name       string
+	hasDefault bool
+	def        string
+	isSecret   bool
 }
 
 func newMapper(rep *Report, reg Registry, now func() time.Time) *mapper {
@@ -88,7 +98,7 @@ func newMapper(rep *Report, reg Registry, now func() time.Time) *mapper {
 		svcs: map[string]bool{}, volNames: map[string]bool{}, named: map[string]string{},
 		declared: map[string]bool{}, nets: map[string]bool{}, secNames: map[string]bool{},
 		secByVal: map[string]string{}, askedVol: map[string]bool{}, askedSvc: map[string]bool{}, limitsAsked: map[string]bool{},
-		comments: map[string][]string{},
+		comments: map[string][]string{}, candidateIdx: map[string]int{},
 	}
 }
 
@@ -210,12 +220,36 @@ func (m *mapper) value(svc, key string, v any) any {
 	return v
 }
 
+func (m *mapper) addSettingCandidate(svc string, r varRef) {
+	isSecret := secretNameRE.MatchString(r.Name)
+	if idx, ok := m.candidateIdx[r.Name]; ok {
+		if !m.candidates[idx].hasDefault && r.HasDefault && !isSecret {
+			m.candidates[idx].hasDefault = true
+			m.candidates[idx].def = r.Default
+		}
+		return
+	}
+	m.candidateIdx[r.Name] = len(m.candidates)
+	m.candidates = append(m.candidates, settingCandidate{
+		svc:        svc,
+		name:       r.Name,
+		hasDefault: r.HasDefault && !isSecret,
+		def:        r.Default,
+		isSecret:   isSecret,
+	})
+}
+
 func (m *mapper) settingCandidate(svc, key string, r varRef) {
+	m.addSettingCandidate(svc, r)
 	def := "empty"
 	if r.HasDefault {
-		def = fmt.Sprintf("%q", r.Default)
+		if secretNameRE.MatchString(r.Name) {
+			def = "secret (not copied)"
+		} else {
+			def = fmt.Sprintf("%q", r.Default)
+		}
 	}
-	m.ask(svc, key, fmt.Sprintf("Possible setting: the file uses the variable %s here (default %s). The draft writes the default as a fixed value; the schema that publishes settings is Regulus-Apps#17, so nothing is published from it.", r.Name, def), []string{"fixed value", "setting (when #17 exists)"}, "fixed value")
+	m.ask(svc, key, fmt.Sprintf("Possible setting: the file uses the variable %s here (default %s). A draft settings.yaml was written with TODO labels and help.", r.Name, def), []string{"fixed value", "setting"}, "setting")
 }
 
 // ---- the top level ----
@@ -735,7 +769,8 @@ func (m *mapper) mapEnvironment(svc string, v any, out *omap) {
 		key := "environment." + e.key
 		switch {
 		case !e.hasVal:
-			m.ask(svc, key, fmt.Sprintf("Possible setting: the file passes %s from the machine's environment, with no value. Nothing was written for it.", e.key), []string{"leave out", "setting (when #17 exists)"}, "leave out")
+			m.addSettingCandidate(svc, varRef{Name: e.key})
+			m.ask(svc, key, fmt.Sprintf("Possible setting: the file passes %s from the machine's environment, with no value. A draft settings.yaml entry was written for it.", e.key), []string{"leave out", "setting"}, "setting")
 			m.mapped(svc, key, "no value in the file: left out (see the question)")
 		case secretNameRE.MatchString(e.key) && fmt.Sprint(e.val) != "":
 			m.mapEnvSecret(svc, e, env)
