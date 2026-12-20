@@ -93,7 +93,7 @@ The maintainer's rule: screenshots come from the **upstream project's own reposi
 | `appctl check` | validates the file strictly; a `sheet.logo.file` must be `x-regulus.icon` (only that file is packaged); a companion that is an app of this store must have a directory |
 | `appctl index` | writes the sheet into the **app** entry (from the newest version, any channel: `integrated`, `sheet`, `internet`, `access`, `requirements`) and `instructions`, `update`, `companions` into each **version** |
 | the package | `catalog.yaml` is in the archive, and a copy is a release asset (`<id>_<version>_catalog.yaml`) from which the index is built |
-| `appctl import` | writes the four required fields with `TODO` for what it cannot know; the sheet is **not** drafted yet (phase 2, [phase-2.md](phase-2.md)) |
+| `appctl import` | writes the four required fields, `sheet` (`links.home` and `links.source` from the repository address, `TODO` texts and license, no screenshot), `internet`, `access`, and `requirements.architectures` (from the image index platforms); fails `appctl check` until a person writes the texts |
 
 An app that has none of the new fields produces the same index it did before (the fields are `omitempty`); a client that does not know them ignores them.
 

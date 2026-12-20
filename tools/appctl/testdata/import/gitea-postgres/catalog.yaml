@@ -1,6 +1,33 @@
 # imported from https://raw.githubusercontent.com/go-gitea/gitea/v1.22.6/docs/content/installation/with-docker.en-us.md at v1.22.6: a draft.
-# regulus and category are TODO on purpose: appctl check fails until a person chooses them.
+# regulus, category and the TODO texts are on purpose: appctl check fails until a person fills them in.
 regulus: TODO
 category: TODO
 suggested: false
 upstream: https://github.com/go-gitea/gitea
+sheet:
+  tagline:
+    en: TODO
+    it: TODO
+  description:
+    en: TODO
+    it: TODO
+  license: TODO
+  links:
+    home: https://github.com/go-gitea/gitea
+    source: https://github.com/go-gitea/gitea
+internet:
+  runtime: optional
+  why:
+    en: TODO
+    it: TODO
+access:
+  interfaces:
+    - kind: web
+      name:
+        en: TODO
+        it: TODO
+      provided_by: upstream
+requirements:
+  architectures:
+    - amd64
+    - arm64
