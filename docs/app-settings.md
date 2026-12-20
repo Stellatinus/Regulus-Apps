@@ -108,7 +108,7 @@ Regulus checks conflicts and creates the networks (Regulus#744, #745, #747); the
 | Regulus (store, install dialog) | the form, basic/advanced, *not tested by the project*, the diff at update | not built, front end separate |
 | Regulus (lifecycle) | storing the answers by id, rendering a file target with its hash, the "edited by hand" state | not built |
 | Regulus#760 | `prompt` and optional `prompt` for secrets | not built |
-| Importer | turn `${VAR:-default}` candidates into a draft `settings.yaml` | not built ([phase-2.md](phase-2.md)) |
+| Importer | turn `${VAR:-default}` candidates into a draft `settings.yaml` | built (#35; `TODO` labels and help fail `appctl check` until translated) |
 
 ## Decisions (proposed, 2026-12-09)
 

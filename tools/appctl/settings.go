@@ -42,24 +42,24 @@ type setting struct {
 	Type     string    `yaml:"type" json:"type"`
 	Level    string    `yaml:"level" json:"level"`
 	Label    text      `yaml:"label" json:"label"`
-	Help     text      `yaml:"help" json:"help,omitempty"`
-	Default  any       `yaml:"default" json:"default,omitempty"`
-	Required bool      `yaml:"required" json:"required,omitempty"`
-	Validate *validate `yaml:"validate" json:"validate,omitempty"`
-	Choices  []choice  `yaml:"choices" json:"choices,omitempty"`
-	Target   *target   `yaml:"target" json:"target,omitempty"`
+	Help     text      `yaml:"help,omitempty" json:"help,omitempty"`
+	Default  any       `yaml:"default,omitempty" json:"default,omitempty"`
+	Required bool      `yaml:"required,omitempty" json:"required,omitempty"`
+	Validate *validate `yaml:"validate,omitempty" json:"validate,omitempty"`
+	Choices  []choice  `yaml:"choices,omitempty" json:"choices,omitempty"`
+	Target   *target   `yaml:"target,omitempty" json:"target,omitempty"`
 	Since    string    `yaml:"since" json:"since"`
-	Derived  string    `yaml:"derived" json:"derived,omitempty"`
+	Derived  string    `yaml:"derived,omitempty" json:"derived,omitempty"`
 	// Secret says how a setting of type secret gets its value.
-	Secret        string `yaml:"secret" json:"secret,omitempty"`
-	ApplyOnUpdate bool   `yaml:"apply_on_update" json:"apply_on_update,omitempty"`
+	Secret        string `yaml:"secret,omitempty" json:"secret,omitempty"`
+	ApplyOnUpdate bool   `yaml:"apply_on_update,omitempty" json:"apply_on_update,omitempty"`
 }
 
 type validate struct {
-	Pattern   string   `yaml:"pattern" json:"pattern,omitempty"`
-	MaxLength int      `yaml:"max_length" json:"max_length,omitempty"`
-	Min       *float64 `yaml:"min" json:"min,omitempty"`
-	Max       *float64 `yaml:"max" json:"max,omitempty"`
+	Pattern   string   `yaml:"pattern,omitempty" json:"pattern,omitempty"`
+	MaxLength int      `yaml:"max_length,omitempty" json:"max_length,omitempty"`
+	Min       *float64 `yaml:"min,omitempty" json:"min,omitempty"`
+	Max       *float64 `yaml:"max,omitempty" json:"max,omitempty"`
 }
 
 type choice struct {
@@ -69,11 +69,11 @@ type choice struct {
 
 // target is where the answer goes: exactly one of the four.
 type target struct {
-	Env    *envTarget  `yaml:"env" json:"env,omitempty"`
-	File   *fileTarget `yaml:"file" json:"file,omitempty"`
-	Label  *envTarget  `yaml:"label" json:"label,omitempty"`
-	Port   *portTarget `yaml:"port" json:"port,omitempty"`
-	Format string      `yaml:"format" json:"format,omitempty"` // for bool: "true/false", "1/0", "yes/no", "on/off"
+	Env    *envTarget  `yaml:"env,omitempty" json:"env,omitempty"`
+	File   *fileTarget `yaml:"file,omitempty" json:"file,omitempty"`
+	Label  *envTarget  `yaml:"label,omitempty" json:"label,omitempty"`
+	Port   *portTarget `yaml:"port,omitempty" json:"port,omitempty"`
+	Format string      `yaml:"format,omitempty" json:"format,omitempty"` // for bool: "true/false", "1/0", "yes/no", "on/off"
 }
 
 type envTarget struct {

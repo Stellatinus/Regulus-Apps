@@ -78,7 +78,7 @@ type importOptions struct {
 }
 
 // draftFiles is the text of what would be written.
-type draftFiles struct{ App, Catalog []byte }
+type draftFiles struct{ App, Catalog, Settings []byte }
 
 func runImport(args []string, stdout, stderr io.Writer, env importEnv) int {
 	fs := flag.NewFlagSet("import", flag.ContinueOnError)
@@ -268,7 +268,7 @@ func doImport(ctx context.Context, o importOptions, env importEnv) (*Report, *dr
 		return nil, nil, err
 	}
 	dir := filepath.Join(o.Out, appID)
-	appPath, catPath := filepath.Join(dir, "app.yaml"), filepath.Join(dir, "catalog.yaml")
+	appPath, catPath, setPath := filepath.Join(dir, "app.yaml"), filepath.Join(dir, "catalog.yaml"), filepath.Join(dir, "settings.yaml")
 	if old, err := os.ReadFile(appPath); err == nil {
 		// An app that exists: say what would change, write nothing.
 		rep.Diff = lineDiff(string(old), string(files.App))
@@ -277,13 +277,25 @@ func doImport(ctx context.Context, o importOptions, env importEnv) (*Report, *dr
 	if _, err := os.Stat(catPath); err == nil {
 		return nil, nil, fmt.Errorf("%s exists: nothing was written", catPath)
 	}
+	if len(files.Settings) > 0 {
+		if _, err := os.Stat(setPath); err == nil {
+			return nil, nil, fmt.Errorf("%s exists: nothing was written", setPath)
+		}
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, nil, err
 	}
-	for _, f := range []struct {
+	toWrite := []struct {
 		p string
 		b []byte
-	}{{appPath, files.App}, {catPath, files.Catalog}} {
+	}{{appPath, files.App}, {catPath, files.Catalog}}
+	if len(files.Settings) > 0 {
+		toWrite = append(toWrite, struct {
+			p string
+			b []byte
+		}{setPath, files.Settings})
+	}
+	for _, f := range toWrite {
 		fh, err := os.OpenFile(f.p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		if err != nil {
 			return nil, nil, err
@@ -420,7 +432,78 @@ func buildDraft(id, rawURL string, addr sourceAddr, m *mapper, names []string, o
 		return nil, err
 	}
 	cat := fmt.Sprintf("# imported from %s at %s: a draft.\n# regulus and category are TODO on purpose: appctl check fails until a person chooses them.\nregulus: TODO\ncategory: TODO\nsuggested: false\nupstream: %s\n", rawURL, addr.Ref, upstream)
-	return &draftFiles{App: []byte(buf.String()), Catalog: []byte(cat)}, nil
+	var setBytes []byte
+	if len(m.candidates) > 0 {
+		var err error
+		setBytes, err = buildDraftSettings(m.candidates)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return &draftFiles{App: []byte(buf.String()), Catalog: []byte(cat), Settings: setBytes}, nil
+}
+
+func settingIDFromVar(name string, used map[string]bool) string {
+	s := strings.ToLower(name)
+	s = regexp.MustCompile(`[^a-z0-9_]+`).ReplaceAllString(s, "_")
+	s = strings.TrimLeft(s, "_")
+	if s == "" || s[0] < 'a' || s[0] > 'z' {
+		s = "v_" + s
+	}
+	if len(s) > 40 {
+		s = s[:40]
+	}
+	id := s
+	for n := 2; used[id]; n++ {
+		suf := fmt.Sprintf("_%d", n)
+		base := s
+		if len(base)+len(suf) > 40 {
+			base = base[:40-len(suf)]
+		}
+		id = base + suf
+	}
+	used[id] = true
+	return id
+}
+
+func buildDraftSettings(candidates []settingCandidate) ([]byte, error) {
+	f := settingsFile{Format: settingsFormat}
+	used := map[string]bool{}
+	for _, c := range candidates {
+		s := setting{
+			ID:     settingIDFromVar(c.name, used),
+			Level:  "basic",
+			Label:  text{EN: "TODO: " + c.name, IT: "TODO: " + c.name},
+			Help:   text{EN: "TODO: " + c.name, IT: "TODO: " + c.name},
+			Target: &target{Env: &envTarget{Service: c.svc, Name: c.name}},
+			Since:  "0.1.0",
+		}
+		if c.isSecret {
+			s.Type = "secret"
+			s.Secret = "typed"
+			s.Required = true
+		} else {
+			s.Type = "string"
+			if c.hasDefault {
+				s.Default = c.def
+			} else {
+				s.Required = true
+			}
+		}
+		f.Settings = append(f.Settings, s)
+	}
+	var buf strings.Builder
+	buf.WriteString("# imported by appctl import: a draft, to be reviewed.\n")
+	buf.WriteString("# label and help are TODO on purpose: appctl check fails until a person writes both languages.\n")
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(f); err != nil {
+		return nil, err
+	}
+	if err := enc.Close(); err != nil {
+		return nil, err
+	}
+	return []byte(buf.String()), nil
 }
 
 // lineDiff is a small unified-style diff of two texts (longest common
