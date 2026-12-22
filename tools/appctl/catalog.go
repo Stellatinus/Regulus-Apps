@@ -40,20 +40,20 @@ type catalog struct {
 	// Integrated marks an app with a high level of integration with Regulus
 	// (Regulus-Apps#31): a badge in the store. Instructions are the steps the
 	// install shows when Regulus cannot configure the integration itself.
-	Integrated   bool   `yaml:"integrated" json:"integrated"`
-	Instructions []text `yaml:"instructions" json:"instructions,omitempty"`
+	Integrated   bool   `yaml:"integrated,omitempty" json:"integrated"`
+	Instructions []text `yaml:"instructions,omitempty" json:"instructions,omitempty"`
 
 	// Update is the author's default about updating (Regulus-Apps#30).
-	Update *updatePolicy `yaml:"update" json:"update,omitempty"`
+	Update *updatePolicy `yaml:"update,omitempty" json:"update,omitempty"`
 
 	// Companions are the parts that must be updated together (Regulus-Apps#18).
-	Companions []companion `yaml:"companions" json:"companions,omitempty"`
+	Companions []companion `yaml:"companions,omitempty" json:"companions,omitempty"`
 
 	// The sheet proper (Regulus-Apps#32).
-	Sheet        *sheet        `yaml:"sheet" json:"sheet,omitempty"`
-	Internet     *internet     `yaml:"internet" json:"internet,omitempty"`
-	Access       *access       `yaml:"access" json:"access,omitempty"`
-	Requirements *requirements `yaml:"requirements" json:"requirements,omitempty"`
+	Sheet        *sheet        `yaml:"sheet,omitempty" json:"sheet,omitempty"`
+	Internet     *internet     `yaml:"internet,omitempty" json:"internet,omitempty"`
+	Access       *access       `yaml:"access,omitempty" json:"access,omitempty"`
+	Requirements *requirements `yaml:"requirements,omitempty" json:"requirements,omitempty"`
 }
 
 type updatePolicy struct {
@@ -63,10 +63,10 @@ type updatePolicy struct {
 type companion struct {
 	Name  text   `yaml:"name" json:"name"`
 	Kind  string `yaml:"kind" json:"kind"`
-	App   string `yaml:"app" json:"app,omitempty"`
-	Link  string `yaml:"link" json:"link,omitempty"`
+	App   string `yaml:"app,omitempty" json:"app,omitempty"`
+	Link  string `yaml:"link,omitempty" json:"link,omitempty"`
 	Rule  string `yaml:"rule" json:"rule"`
-	Range string `yaml:"range" json:"range,omitempty"`
+	Range string `yaml:"range,omitempty" json:"range,omitempty"`
 	Note  text   `yaml:"note" json:"note"`
 }
 
@@ -75,25 +75,25 @@ type sheet struct {
 	Description text   `yaml:"description" json:"description"`
 	License     string `yaml:"license" json:"license"`
 	Links       links  `yaml:"links" json:"links"`
-	Logo        *logo  `yaml:"logo" json:"logo,omitempty"`
+	Logo        *logo  `yaml:"logo,omitempty" json:"logo,omitempty"`
 	// Screenshots are addresses on the upstream project's own site. They are
 	// shown by the browser of the person looking at the store page; they are
 	// never copied into this repository, never packaged and never downloaded
 	// to a hub or a node.
-	Screenshots []screenshot `yaml:"screenshots" json:"screenshots,omitempty"`
+	Screenshots []screenshot `yaml:"screenshots,omitempty" json:"screenshots,omitempty"`
 }
 
 type links struct {
 	Home      string `yaml:"home" json:"home"`
-	Source    string `yaml:"source" json:"source,omitempty"`
-	Docs      string `yaml:"docs" json:"docs,omitempty"`
-	Support   string `yaml:"support" json:"support,omitempty"`
-	Changelog string `yaml:"changelog" json:"changelog,omitempty"`
+	Source    string `yaml:"source,omitempty" json:"source,omitempty"`
+	Docs      string `yaml:"docs,omitempty" json:"docs,omitempty"`
+	Support   string `yaml:"support,omitempty" json:"support,omitempty"`
+	Changelog string `yaml:"changelog,omitempty" json:"changelog,omitempty"`
 }
 
 type logo struct {
-	File string `yaml:"file" json:"file,omitempty"`
-	URL  string `yaml:"url" json:"url,omitempty"`
+	File string `yaml:"file,omitempty" json:"file,omitempty"`
+	URL  string `yaml:"url,omitempty" json:"url,omitempty"`
 }
 
 type screenshot struct {
@@ -107,7 +107,7 @@ type internet struct {
 	// Runtime: does the running app need the internet? Installing always needs
 	// the registry, so that is not asked here.
 	Runtime string `yaml:"runtime" json:"runtime"`
-	Why     text   `yaml:"why" json:"why,omitempty"`
+	Why     text   `yaml:"why,omitempty" json:"why,omitempty"`
 }
 
 type access struct {
@@ -117,16 +117,16 @@ type access struct {
 type iface struct {
 	Kind       string `yaml:"kind" json:"kind"`
 	Name       text   `yaml:"name" json:"name"`
-	Docs       string `yaml:"docs" json:"docs,omitempty"`
-	Auth       string `yaml:"auth" json:"auth,omitempty"`
+	Docs       string `yaml:"docs,omitempty" json:"docs,omitempty"`
+	Auth       string `yaml:"auth,omitempty" json:"auth,omitempty"`
 	ProvidedBy string `yaml:"provided_by" json:"provided_by"`
-	Note       text   `yaml:"note" json:"note,omitempty"`
+	Note       text   `yaml:"note,omitempty" json:"note,omitempty"`
 }
 
 type requirements struct {
-	Architectures []string `yaml:"architectures" json:"architectures,omitempty"`
-	MemoryMiB     int      `yaml:"memory_mib" json:"memory_mib,omitempty"`
-	DiskMiB       int      `yaml:"disk_mib" json:"disk_mib,omitempty"`
+	Architectures []string `yaml:"architectures,omitempty" json:"architectures,omitempty"`
+	MemoryMiB     int      `yaml:"memory_mib,omitempty" json:"memory_mib,omitempty"`
+	DiskMiB       int      `yaml:"disk_mib,omitempty" json:"disk_mib,omitempty"`
 }
 
 var (

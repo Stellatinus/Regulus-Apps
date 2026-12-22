@@ -478,6 +478,41 @@ func ntfyComparedSection(t *testing.T) string {
 	return rest
 }
 
+func TestImportDraftCatalogSheet(t *testing.T) {
+	c := importCases[0]
+	_, _, apps, _ := runImportCase(t, c)
+	raw := readDraft(t, apps, "ntfy", "catalog.yaml")
+
+	var cat catalog
+	if err := yaml.Unmarshal([]byte(raw), &cat); err != nil {
+		t.Fatalf("yaml.Unmarshal: %v\n%s", err, raw)
+	}
+	if cat.Sheet == nil {
+		t.Fatal("expected sheet to be drafted")
+	}
+	if cat.Sheet.License != "TODO" || cat.Sheet.Tagline.EN != "TODO" || cat.Sheet.Tagline.IT != "TODO" || cat.Sheet.Description.EN != "TODO" || cat.Sheet.Description.IT != "TODO" {
+		t.Errorf("sheet TODOs = %+v", cat.Sheet)
+	}
+	if cat.Sheet.Links.Home != "https://github.com/binwiederhier/ntfy" || cat.Sheet.Links.Source != "https://github.com/binwiederhier/ntfy" {
+		t.Errorf("sheet.links = %+v", cat.Sheet.Links)
+	}
+	if cat.Sheet.Links.Docs != "" || cat.Sheet.Links.Support != "" || cat.Sheet.Links.Changelog != "" || len(cat.Sheet.Screenshots) != 0 {
+		t.Errorf("sheet must not invent links or screenshots: %+v", cat.Sheet)
+	}
+	if cat.Internet == nil || cat.Internet.Runtime != "optional" || cat.Internet.Why.EN != "TODO" || cat.Internet.Why.IT != "TODO" {
+		t.Errorf("internet = %+v", cat.Internet)
+	}
+	if cat.Access == nil || len(cat.Access.Interfaces) != 1 || cat.Access.Interfaces[0].Name.EN != "TODO" || cat.Access.Interfaces[0].Name.IT != "TODO" {
+		t.Errorf("access = %+v", cat.Access)
+	}
+	if cat.Requirements == nil || len(cat.Requirements.Architectures) != 2 || cat.Requirements.Architectures[0] != "amd64" || cat.Requirements.Architectures[1] != "arm64" {
+		t.Errorf("requirements.architectures = %+v", cat.Requirements)
+	}
+	if _, err := parseCatalog([]byte(raw)); err == nil {
+		t.Fatal("expected parseCatalog to fail on draft catalog.yaml with TODOs")
+	}
+}
+
 func TestImportDraftSettings(t *testing.T) {
 	compose := `services:
   app:
@@ -561,4 +596,3 @@ func TestImportDraftSettings(t *testing.T) {
 		t.Errorf("expected appctl check to report TODO in settings.yaml, got: %v", problems)
 	}
 }
-

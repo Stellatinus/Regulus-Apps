@@ -431,7 +431,10 @@ func buildDraft(id, rawURL string, addr sourceAddr, m *mapper, names []string, o
 	if _, err := url.Parse(upstream); err != nil {
 		return nil, err
 	}
-	cat := fmt.Sprintf("# imported from %s at %s: a draft.\n# regulus and category are TODO on purpose: appctl check fails until a person chooses them.\nregulus: TODO\ncategory: TODO\nsuggested: false\nupstream: %s\n", rawURL, addr.Ref, upstream)
+	cat, err := buildDraftCatalog(rawURL, addr.Ref, upstream, m.rep.Images)
+	if err != nil {
+		return nil, err
+	}
 	var setBytes []byte
 	if len(m.candidates) > 0 {
 		var err error
@@ -440,7 +443,113 @@ func buildDraft(id, rawURL string, addr sourceAddr, m *mapper, names []string, o
 			return nil, err
 		}
 	}
-	return &draftFiles{App: []byte(buf.String()), Catalog: []byte(cat), Settings: setBytes}, nil
+	return &draftFiles{App: []byte(buf.String()), Catalog: cat, Settings: setBytes}, nil
+}
+
+func platformArch(p string) string {
+	switch p {
+	case "linux/amd64":
+		return "amd64"
+	case "linux/arm64", "linux/arm64/v8":
+		return "arm64"
+	case "linux/arm/v7", "linux/armv7":
+		return "armv7"
+	case "linux/arm/v6", "linux/armv6":
+		return "armv6"
+	case "linux/386":
+		return "386"
+	case "linux/riscv64":
+		return "riscv64"
+	case "linux/ppc64le":
+		return "ppc64le"
+	case "linux/s390x":
+		return "s390x"
+	default:
+		return ""
+	}
+}
+
+func architecturesFromImages(images []ImageEntry) []string {
+	var common map[string]bool
+	for _, img := range images {
+		if len(img.Platforms) == 0 {
+			continue
+		}
+		cur := map[string]bool{}
+		for _, p := range img.Platforms {
+			if a := platformArch(p); a != "" {
+				cur[a] = true
+			}
+		}
+		if len(cur) == 0 {
+			continue
+		}
+		if common == nil {
+			common = cur
+		} else {
+			for a := range common {
+				if !cur[a] {
+					delete(common, a)
+				}
+			}
+		}
+	}
+	if len(common) == 0 {
+		return nil
+	}
+	var out []string
+	for _, a := range architecturesSet {
+		if common[a] {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+func buildDraftCatalog(rawURL, ref, upstream string, images []ImageEntry) ([]byte, error) {
+	c := catalog{
+		Regulus:   "TODO",
+		Category:  "TODO",
+		Suggested: false,
+		Upstream:  upstream,
+		Sheet: &sheet{
+			Tagline:     text{EN: "TODO", IT: "TODO"},
+			Description: text{EN: "TODO", IT: "TODO"},
+			License:     "TODO",
+			Links: links{
+				Home:   upstream,
+				Source: upstream,
+			},
+		},
+		Internet: &internet{
+			Runtime: "optional",
+			Why:     text{EN: "TODO", IT: "TODO"},
+		},
+		Access: &access{
+			Interfaces: []iface{
+				{
+					Kind:       "web",
+					Name:       text{EN: "TODO", IT: "TODO"},
+					ProvidedBy: "upstream",
+				},
+			},
+		},
+	}
+	if archs := architecturesFromImages(images); len(archs) > 0 {
+		c.Requirements = &requirements{Architectures: archs}
+	}
+	var buf strings.Builder
+	fmt.Fprintf(&buf, "# imported from %s at %s: a draft.\n", rawURL, ref)
+	buf.WriteString("# regulus, category and the TODO texts are on purpose: appctl check fails until a person fills them in.\n")
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	if err := enc.Encode(c); err != nil {
+		return nil, err
+	}
+	if err := enc.Close(); err != nil {
+		return nil, err
+	}
+	return []byte(buf.String()), nil
 }
 
 func settingIDFromVar(name string, used map[string]bool) string {

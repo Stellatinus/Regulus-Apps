@@ -1,6 +1,33 @@
 # imported from https://raw.githubusercontent.com/dani-garcia/vaultwarden.wiki/eec835fad1e837517206eafacb6758a6125fd38c/Enabling-admin-page.md at eec835fad1e837517206eafacb6758a6125fd38c: a draft.
-# regulus and category are TODO on purpose: appctl check fails until a person chooses them.
+# regulus, category and the TODO texts are on purpose: appctl check fails until a person fills them in.
 regulus: TODO
 category: TODO
 suggested: false
 upstream: https://github.com/dani-garcia/vaultwarden.wiki
+sheet:
+  tagline:
+    en: TODO
+    it: TODO
+  description:
+    en: TODO
+    it: TODO
+  license: TODO
+  links:
+    home: https://github.com/dani-garcia/vaultwarden.wiki
+    source: https://github.com/dani-garcia/vaultwarden.wiki
+internet:
+  runtime: optional
+  why:
+    en: TODO
+    it: TODO
+access:
+  interfaces:
+    - kind: web
+      name:
+        en: TODO
+        it: TODO
+      provided_by: upstream
+requirements:
+  architectures:
+    - amd64
+    - arm64
